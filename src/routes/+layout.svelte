@@ -16,38 +16,73 @@
     `${base}/mcp-integration/`,
   ];
 
-  onMount(async () => {
-    await auth.createClient();
+  // Until the session is known, $isAuthenticated is false for everyone: without this gate the
+  // guard below sends logged-in users to the landing page and drops their deep link.
+  let isLoading = true;
 
-    if (
-      window.location.search.includes("code=") ||
-      window.location.search.includes("state=")
-    ) {
-      await auth.handleRedirectCallback();
-      window.history.replaceState({}, document.title, window.location.pathname);
+  function sendToLandingPage() {
+    const { pathname, search, hash } = window.location;
+    if (pathname !== `${base}/`) {
+      auth.rememberReturnTo(pathname + search + hash);
+    }
+    goto(`${base}/`);
+  }
+
+  onMount(async () => {
+    let returnTo: string | undefined;
+    try {
+      await auth.createClient();
+
+      if (
+        window.location.search.includes("code=") ||
+        window.location.search.includes("state=")
+      ) {
+        returnTo = await auth.handleRedirectCallback();
+        window.history.replaceState(
+          {},
+          document.title,
+          window.location.pathname,
+        );
+      }
+
+      await auth.checkAuth();
+    } catch (e) {
+      // A failed auth init counts as logged out: the guard still protects private routes, and
+      // public pages render instead of hanging on "Loading...".
+      console.error(e);
+    } finally {
+      isLoading = false;
     }
 
-    await auth.checkAuth();
+    if (returnTo && $isAuthenticated) {
+      await goto(returnTo, { replaceState: true });
+    }
 
     isAuthenticated.subscribe((value: boolean) => {
       const isExposedEndpoint = exposedEndpoints.includes($page.url.pathname);
-      if (!value && !isExposedEndpoint) {
-        goto(`${base}/`);
+      if (!value && !isLoading && !isExposedEndpoint) {
+        sendToLandingPage();
       }
     });
   });
 
   $: {
     const isExposedEndpoint = exposedEndpoints.includes($page.url.pathname);
-    if (!$isAuthenticated && !isExposedEndpoint) {
-      goto(`${base}/`);
+    if (!$isAuthenticated && !isLoading && !isExposedEndpoint) {
+      sendToLandingPage();
     }
   }
 </script>
 
 <div class="flex flex-col h-screen overflow-hidden">
   <main class="flex-grow flex flex-col min-h-0">
-    <slot />
+    {#if isLoading}
+      <div class="flex flex-grow items-center justify-center">
+        <p>Loading...</p>
+      </div>
+    {:else}
+      <slot />
+    {/if}
   </main>
   <Footer />
 </div>
