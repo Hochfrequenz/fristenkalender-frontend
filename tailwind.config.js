@@ -3,6 +3,9 @@ export default {
   content: ["./src/**/*.{html,js,svelte,ts}"],
   theme: {
     extend: {
+      // mcpword: from here on the MCP control shows the word beside its icon.
+      // mcppanel: from here on the panel hangs from the control (below, it spans the viewport).
+      screens: { mcpword: "93.5rem", mcppanel: "900px" },
       colors: {
         off_white: "#E7E6E5",
         ahb_primary: "#ff569c",

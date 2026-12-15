@@ -7,6 +7,7 @@
     CalendarYearSelect,
     DownloadButton,
     IconSymbol,
+    McpPanel,
   } from "$lib/components";
   import type { MonthValue } from "$lib/types/calendar-month";
 
@@ -35,6 +36,7 @@
 
   <div class="flex-none py-2 pr-3">
     <div class="flex items-center gap-4">
+      <McpPanel {selectedMonth} {selectedYear} />
       <DownloadButton {selectedYear} />
       <AuthButton
         background="bg-fristenkalender_secondary"
