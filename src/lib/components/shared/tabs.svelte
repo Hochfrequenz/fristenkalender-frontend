@@ -3,6 +3,7 @@
   // Usage: <Tabs {tabs} id="x" let:active>{#if active === "a"}...{/if}</Tabs>
   export let tabs: { id: string; label: string }[];
   export let id: string;
+  export let label: string;
 
   let active = tabs[0]?.id ?? "";
   let tabButtons: { focus: () => void }[] = [];
@@ -30,6 +31,7 @@
 
 <div
   role="tablist"
+  aria-label={label}
   class="flex flex-wrap gap-1 border-b border-fristenkalender_tone"
 >
   {#each tabs as tab, i (tab.id)}
