@@ -12,6 +12,8 @@
     { id: "claude-code", label: "Claude Code" },
     { id: "vscode", label: "VS Code" },
     { id: "opencode", label: "opencode" },
+    // Codex verified on 2026-12-15 with Codex 0.177.4, Hochfrequenz/ahbicht-functions#818.
+    { id: "codex", label: "Codex" },
   ];
 
   const familyClaudeCode = MCP_FAMILY.map(
@@ -42,6 +44,10 @@
     2,
   );
 
+  const familyCodex = MCP_FAMILY.map(
+    (e) => `codex mcp add ${e.slug} --url ${e.mcpUrl}`,
+  ).join("\n");
+
   const ownClaudeCode = `claude mcp add --transport http ${own.slug} ${own.mcpUrl}`;
 
   const ownVscode = JSON.stringify(
@@ -58,6 +64,10 @@
     null,
     2,
   );
+
+  // Codex always gets the production URL (own.mcpUrl is a literal): its client
+  // identification is tied to the exact URL string, only production URLs are registered.
+  const ownCodex = `codex mcp add ${own.slug} --url ${own.mcpUrl}\ncodex mcp login ${own.slug}`;
 
   const opencodeAuth = `opencode mcp auth ${own.slug}`;
 
@@ -171,6 +181,21 @@
                 href="https://opencode.ai/docs/mcp-servers/">Anleitung</a
               >
             </p>
+          {:else if active === "codex"}
+            <CodeBlock text={ownCodex} />
+            <p class="text-sm pt-2">
+              Die Adresse genau so eintragen, wie sie angezeigt wird, ohne
+              abschließenden Schrägstrich, weil Codex daraus seine
+              Client-Kennung ableitet.
+            </p>
+            <p class="pt-3 text-sm">
+              <a
+                class={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://developers.openai.com/codex/mcp">Anleitung</a
+              >
+            </p>
           {/if}
         </Tabs>
       </div>
@@ -205,6 +230,8 @@
           {:else if active === "opencode"}
             <p class={caption}><code class="font-mono">opencode.json</code></p>
             <CodeBlock text={familyOpencode} />
+          {:else if active === "codex"}
+            <CodeBlock text={familyCodex} />
           {/if}
         </Tabs>
       </div>
