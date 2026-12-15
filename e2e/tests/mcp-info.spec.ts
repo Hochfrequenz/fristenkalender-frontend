@@ -109,6 +109,9 @@ test.describe("/mcp-info/", () => {
         hasText: "Anleitung",
       }),
     ).toHaveAttribute("href", "https://developers.openai.com/codex/mcp");
+    await expect(
+      page.locator('[role=tabpanel][aria-labelledby^="setup-"]'),
+    ).toContainText("ohne abschließenden Schrägstrich");
 
     const family = page.getByRole("tablist", { name: "Alle fünf" });
     await family.getByRole("tab", { name: "Codex", exact: true }).click();
