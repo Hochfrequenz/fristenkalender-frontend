@@ -45,8 +45,7 @@ To get past the landing page when navigating through the staging environment `ht
 
 [Marktgut](https://hochfrequenz-marktplatz.atlassian.net/browse/HFMP-33)<br>
 [Fristenkalender (legacy)](https://www.hochfrequenz.de/fristenkalender/)<br>
-Mockup: TBD<br>
-Azure: TBD
+Mockup: TBD
 
 [fristenkalender-generator](https://github.com/Hochfrequenz/fristenkalender_generator) (backend business logic)<br>
 [fristenkalender-functions](https://github.com/Hochfrequenz/fristenkalender-functions) (backend API)<br>
@@ -55,8 +54,7 @@ Azure: TBD
 ### 🐳 Container image
 
 This app is deployed as a container on the self-hosted
-[hf-apps-collection](https://github.com/Hochfrequenz/hf-apps-collection) platform, alongside its
-Azure Static Web App deployment.
+[hf-apps-collection](https://github.com/Hochfrequenz/hf-apps-collection) platform.
 
 **Releases are cut by publishing a GitHub release**, not by pushing a bare tag. The release's
 _pre-release_ checkbox decides the channel: ticked means a staging image, unticked means production
