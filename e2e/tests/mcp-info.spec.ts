@@ -1,6 +1,11 @@
 import { expect, test } from "../fixtures/test-fixtures";
 
 const LABELS = ["Claude", "Claude Code", "VS Code", "opencode"];
+const QUESTIONS = [
+  "Welches Datum ist der 10. Werktag im Januar 2027?",
+  "Ist der 24.12.2026 ein Werktag?",
+  "Welche Fristen gibt es im Januar 2027?",
+];
 
 test("old MCP path redirects to /mcp-info/ without login", async ({ page }) => {
   await page.goto("/mcp-integration/");
@@ -18,14 +23,36 @@ test.describe("/mcp-info/", () => {
 
   test("h2 texts and tab labels", async ({ page }) => {
     await expect(page.locator("h2")).toHaveText([
+      "Fragen",
       "Server-Adresse",
-      "Alle fünf",
       "Einrichtung",
+      "Alle fünf",
     ]);
     for (const name of ["Alle fünf", "Einrichtung"]) {
       const list = page.getByRole("tablist", { name });
       await expect(list.getByRole("tab")).toHaveText(LABELS);
     }
+  });
+
+  test("Fragen has three question rows with one copy button each", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const rows = page.getByTestId("mcp-question-rows").locator("li");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.getByRole("button", { name: "Kopieren" })).toHaveCount(3);
+    for (const [i, q] of QUESTIONS.entries()) {
+      await expect(rows.nth(i)).toHaveText(q);
+      await rows.nth(i).getByRole("button", { name: "Kopieren" }).click();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(q);
+    }
+  });
+
+  test("no tool name in the page body", async ({ page }) => {
+    const body = await page.locator("section").innerText();
+    expect(body).not.toContain("add_working_days");
+    expect(body).not.toMatch(/Werkzeug/);
   });
 
   test("Claude tab of Alle fünf has five rows with one copy button each", async ({

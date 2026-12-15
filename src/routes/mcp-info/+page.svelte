@@ -2,6 +2,7 @@
   import { base } from "$app/paths";
   import { CodeBlock, CopyButton, Tabs } from "$lib/components";
   import { MCP_FAMILY, OWN_SLUG } from "$lib/config/mcp-family";
+  import { MCP_EXAMPLE_QUESTIONS } from "$lib/config/mcp-questions";
 
   const own = MCP_FAMILY.find((entry) => entry.slug === OWN_SLUG)!;
 
@@ -75,6 +76,18 @@
     >
       <h1 class="text-3xl text-black/70 pb-5">MCP-Integration</h1>
 
+      <h2 class={h2}>Fragen</h2>
+      <ul class="space-y-2 pb-8" data-testid="mcp-question-rows">
+        {#each MCP_EXAMPLE_QUESTIONS as question (question)}
+          <li
+            class="bg-white/60 border border-fristenkalender_tone rounded-lg px-3 py-2 flex items-center gap-2"
+          >
+            <span class="flex-1 min-w-0 text-sm text-black/80">{question}</span>
+            <CopyButton text={question} />
+          </li>
+        {/each}
+      </ul>
+
       <h2 class={h2}>Server-Adresse</h2>
       <div class="flex items-center gap-2 pb-3">
         <code
@@ -87,40 +100,6 @@
         Beim ersten Verbinden öffnet sich eine Anmeldung mit deinem Konto für
         diese App.
       </p>
-
-      <h2 class={h2}>Alle fünf</h2>
-      <div class="pb-8 text-black/70">
-        <Tabs tabs={clientTabs} id="family" label="Alle fünf" let:active>
-          {#if active === "claude"}
-            <ul class="space-y-2" data-testid="mcp-claude-rows">
-              {#each MCP_FAMILY as entry (entry.slug)}
-                <li
-                  class="bg-white/60 border border-fristenkalender_tone rounded-lg px-3 py-2"
-                >
-                  <div class="text-sm font-medium">{entry.displayName}</div>
-                  <div class="flex items-center gap-2 pt-1">
-                    <code
-                      class="flex-1 min-w-0 break-all font-mono text-xs text-black/80"
-                      >{entry.mcpUrl}</code
-                    >
-                    <CopyButton text={entry.mcpUrl} />
-                  </div>
-                </li>
-              {/each}
-            </ul>
-          {:else if active === "claude-code"}
-            <CodeBlock text={familyClaudeCode} />
-          {:else if active === "vscode"}
-            <p class={caption}>
-              <code class="font-mono">.vscode/mcp.json</code>
-            </p>
-            <CodeBlock text={familyVscode} />
-          {:else if active === "opencode"}
-            <p class={caption}><code class="font-mono">opencode.json</code></p>
-            <CodeBlock text={familyOpencode} />
-          {/if}
-        </Tabs>
-      </div>
 
       <h2 class={h2}>Einrichtung</h2>
       <div class="pb-8 text-black/70">
@@ -192,6 +171,40 @@
                 href="https://opencode.ai/docs/mcp-servers/">Anleitung</a
               >
             </p>
+          {/if}
+        </Tabs>
+      </div>
+
+      <h2 class={h2}>Alle fünf</h2>
+      <div class="pb-8 text-black/70">
+        <Tabs tabs={clientTabs} id="family" label="Alle fünf" let:active>
+          {#if active === "claude"}
+            <ul class="space-y-2" data-testid="mcp-claude-rows">
+              {#each MCP_FAMILY as entry (entry.slug)}
+                <li
+                  class="bg-white/60 border border-fristenkalender_tone rounded-lg px-3 py-2"
+                >
+                  <div class="text-sm font-medium">{entry.displayName}</div>
+                  <div class="flex items-center gap-2 pt-1">
+                    <code
+                      class="flex-1 min-w-0 break-all font-mono text-xs text-black/80"
+                      >{entry.mcpUrl}</code
+                    >
+                    <CopyButton text={entry.mcpUrl} />
+                  </div>
+                </li>
+              {/each}
+            </ul>
+          {:else if active === "claude-code"}
+            <CodeBlock text={familyClaudeCode} />
+          {:else if active === "vscode"}
+            <p class={caption}>
+              <code class="font-mono">.vscode/mcp.json</code>
+            </p>
+            <CodeBlock text={familyVscode} />
+          {:else if active === "opencode"}
+            <p class={caption}><code class="font-mono">opencode.json</code></p>
+            <CodeBlock text={familyOpencode} />
           {/if}
         </Tabs>
       </div>
