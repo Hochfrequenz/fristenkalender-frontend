@@ -3,8 +3,8 @@
 // Resolution order:
 //   1. window.__APP_CONFIG__.apiUrl — written per environment by the container
 //      entrypoint (hf-apps-collection ADR-0008).
-//   2. import.meta.env.VITE_API_URL — the build-time value, used by `vite dev` and the
-//      Azure Static Web Apps builds, which have no entrypoint.
+//   2. import.meta.env.VITE_API_URL — the build-time value, used by `vite dev`, which has
+//      no entrypoint.
 //   3. DEFAULT_API_URL — last resort: the production API.
 //
 // The production API runs next to this app in hf-apps-collection (ADR-0028 there); stage
