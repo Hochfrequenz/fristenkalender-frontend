@@ -90,8 +90,8 @@ production, and why `npm run dev` and Cloudflare Pages previews keep working unc
 > build-time fallback — if `APP_AUTH0_CLIENT_ID` is missing, login is simply broken. The compose
 > stack declares it as required, so a real deployment fails before starting.
 >
-> `APP_API_URL` matters just as much: without it the bundle falls back to a legacy backend host
-> that does not serve the version, docs or MCP endpoints.
+> `APP_API_URL` matters just as much: without it the bundle falls back to the **production** API
+> (`https://fristenkalender-api.hochfrequenz.app`), so a stage container would quietly test against prod.
 
 | File                           | Purpose                                                |
 | ------------------------------ | ------------------------------------------------------ |
@@ -100,6 +100,7 @@ production, and why `npm run dev` and Cloudflare Pages previews keep working unc
 | `docker/entrypoint.sh`         | renders `/config.js` from the environment              |
 | `docker/security-headers.conf` | headers included into every location that sets its own |
 
-> **Before serving this from a new hostname**: the fristenkalender-api backend in Azure allow-lists the
-> origins it accepts. A new host (`APP_API_URL` stays the same, but the _browser's_ origin changes) must be
-> added to that allow-list, or every API call fails CORS while the page itself loads fine.
+> **Backend:** the API ([fristenkalender-functions](https://github.com/Hochfrequenz/fristenkalender-functions))
+> runs in the same hf-apps-collection stacks, at `https://fristenkalender-api.hochfrequenz.app` (prod) and
+> `https://fristenkalender-api-stage.hochfrequenz.app` (stage). It allows every origin in its own middleware, so serving
+> this app from a new hostname needs no CORS change on the backend side.
