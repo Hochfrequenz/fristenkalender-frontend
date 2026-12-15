@@ -13,6 +13,8 @@
   const exposedEndpoints = [
     `${base}/`,
     `${base}/version/`,
+    `${base}/mcp-info/`,
+    // Old path: kept so a logged-out visitor reaches the redirect to /mcp-info/.
     `${base}/mcp-integration/`,
   ];
 

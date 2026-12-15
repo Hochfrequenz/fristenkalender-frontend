@@ -114,7 +114,7 @@
           >GitHub</a
         >
         |
-        <a class="mx-2 hover:underline" href="{base}/mcp-integration/">MCP</a>
+        <a class="mx-2 hover:underline" href="{base}/mcp-info/">MCP</a>
         |
         <a
           class="mx-2 hover:underline"
