@@ -17,7 +17,9 @@
   export let selectedType: string;
 </script>
 
-<header class="flex items-center justify-between {background} px-3 py-2 z-[60]">
+<header
+  class="flex items-center justify-between gap-4 {background} px-3 py-2 z-[60]"
+>
   <div class="flex items-center gap-3 flex-grow min-w-[42rem]">
     <div class="flex-none pl-3">
       <a href="{base}/" title="landingpage">

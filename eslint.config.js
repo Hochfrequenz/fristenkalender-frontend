@@ -41,6 +41,7 @@ export default [
         Event: "readonly",
         EventTarget: "readonly",
         HTMLButtonElement: "readonly",
+        FocusEvent: "readonly",
         HTMLElement: "readonly",
         HTMLInputElement: "readonly",
         HTMLSelectElement: "readonly",

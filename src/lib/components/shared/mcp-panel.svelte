@@ -10,9 +10,8 @@
   export let selectedMonth: MonthValue;
   export let selectedYear: number;
 
-  // static/icons/ai.svg is icons/ai.svg of Hochfrequenz/companystylesheet (0ef9d69), unmodified.
-  // The submodule is not bumped for it: later stylesheet versions strip the viewBox from the
-  // icons this app already uses (download, logout, herz, glossar), which then render cropped.
+  // static/icons/ai.svg is icons/ai.svg of Hochfrequenz/companystylesheet (0ef9d69), copied
+  // byte for byte: the pinned stylesheet commit predates it, and this PR does not bump the submodule.
   const LABEL = "Mit KI-Agent verbinden";
   const own = MCP_FAMILY.find((entry) => entry.slug === OWN_SLUG)!;
   const panelId = "mcp-panel";
@@ -22,13 +21,15 @@
   let button: HTMLButtonElement;
 
   $: question = mcpQuestionForMonth(selectedMonth, selectedYear);
-  // Read when the panel opens (the clock of the browser, not the build): MaKo-Prozesse is
-  // listed from its go-live on. TODO: drop the filter together with the gate.
-  let family = MCP_FAMILY;
-  $: if (open) {
+  // The clock of the browser, not the build: MaKo-Prozesse is listed from its go-live on, and
+  // before that its link is not in the DOM at all. Read at start and again when the panel opens.
+  // TODO: drop the filter together with the gate.
+  const visibleFamily = () => {
     const live = isMakoProzesseLive(new Date());
-    family = MCP_FAMILY.filter((e) => e.slug !== "mako-prozesse" || live);
-  }
+    return MCP_FAMILY.filter((e) => e.slug !== "mako-prozesse" || live);
+  };
+  let family = visibleFamily();
+  $: if (open) family = visibleFamily();
 
   function closeToButton() {
     open = false;
@@ -39,6 +40,17 @@
     if (open && e.key === "Escape") {
       e.preventDefault();
       closeToButton();
+    }
+  }
+
+  // Focus moving on to anything outside the control and the panel closes it.
+  function onFocusout(e: FocusEvent) {
+    if (
+      open &&
+      e.relatedTarget instanceof Node &&
+      !root.contains(e.relatedTarget)
+    ) {
+      open = false;
     }
   }
 
@@ -64,6 +76,7 @@
   class="relative flex-none"
   bind:this={root}
   on:keydown={onKeydown}
+  on:focusout={onFocusout}
   role="presentation"
 >
   <button

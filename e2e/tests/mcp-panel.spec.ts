@@ -233,6 +233,30 @@ test.describe("MCP control and panel", () => {
     await expect(nav.locator('p [aria-hidden="true"]')).toHaveCount(3);
   });
 
+  test("before 2026-12-18 no element in the header links to MaKo-Prozesse, panel closed or open", async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date("2026-12-17T23:59:59+01:00"));
+    await open(page);
+    const links = page.locator('header a[href*="mako-prozesse"]');
+    await expect(links).toHaveCount(0);
+    await expect(page.locator("header")).not.toContainText("MaKo-Prozesse");
+    await control(page).click();
+    await expect(links).toHaveCount(0);
+    await expect(page.locator("header")).not.toContainText("MaKo-Prozesse");
+  });
+
+  test("Tab out of the last element closes the panel", async ({ page }) => {
+    await open(page);
+    await control(page).click();
+    const last = panel(page).getByRole("link", { name: "Einrichten →" });
+    await last.focus();
+    await expect(panel(page)).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(panel(page)).toBeHidden();
+    await expect(control(page)).toHaveAttribute("aria-expanded", "false");
+  });
+
   test("MaKo-Prozesse is in the family row from 2026-12-18 on", async ({
     page,
   }) => {
