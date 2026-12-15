@@ -12,6 +12,7 @@ export { default as IconLogo } from "$lib/components/shared/icon-logo.svelte";
 export { default as IconLogout } from "$lib/components/shared/icon-logout.svelte";
 export { default as IconSpinner } from "$lib/components/shared/icon-spinner.svelte";
 export { default as IconSymbol } from "$lib/components/shared/icon-symbol.svelte";
+export { default as McpPanel } from "$lib/components/shared/mcp-panel.svelte";
 export { default as Tabs } from "$lib/components/shared/tabs.svelte";
 
 // features

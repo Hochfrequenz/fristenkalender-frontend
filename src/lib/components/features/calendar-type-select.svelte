@@ -10,7 +10,7 @@
   ];
 </script>
 
-<div class="flex flex-col items-start mt-2 w-48 relative">
+<div class="flex flex-col items-start mt-2 w-48 min-w-[8.5rem] relative">
   <select
     id="type-select"
     bind:value={selectedType}

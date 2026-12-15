@@ -40,10 +40,15 @@ export default [
         // DOM types
         Event: "readonly",
         EventTarget: "readonly",
+        HTMLButtonElement: "readonly",
+        FocusEvent: "readonly",
         HTMLElement: "readonly",
         HTMLInputElement: "readonly",
         HTMLSelectElement: "readonly",
+        KeyboardEvent: "readonly",
         MouseEvent: "readonly",
+        Node: "readonly",
+        PointerEvent: "readonly",
         // Node.js globals
         process: "readonly",
       },

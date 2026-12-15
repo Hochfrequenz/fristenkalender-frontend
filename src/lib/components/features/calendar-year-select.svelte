@@ -5,7 +5,7 @@
   const years = Array.from({ length: 11 }, (_, i) => currentYear - 5 + i);
 </script>
 
-<div class="flex flex-col items-start mt-2 w-48 relative">
+<div class="flex flex-col items-start mt-2 w-48 min-w-[8.5rem] relative">
   <select
     id="year-select"
     bind:value={selectedYear}
