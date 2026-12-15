@@ -28,10 +28,10 @@ test.describe("MCP control and panel", () => {
     ).toBeVisible();
     await expect(control(page)).toHaveAttribute("title", NAME);
     await expect(control(page)).toHaveAttribute("aria-expanded", "false");
-    // The glyph is the company stylesheet's AI icon, decorative.
+    // The glyph is the company stylesheet's AI icon (static/icons/ai.svg), decorative.
     await expect(control(page).locator("img")).toHaveAttribute(
       "src",
-      /\/companystylesheet\/icons\/ai\.svg$/,
+      /\/icons\/ai\.svg$/,
     );
     for (const path of ["/", "/mcp-info/", "/version/"]) {
       await page.goto(path);
@@ -47,12 +47,12 @@ test.describe("MCP control and panel", () => {
     await open(page);
     await expect(control(page)).toContainText("MCP");
     expect(await control(page).evaluate((e) => e.clientWidth)).toBeGreaterThan(
-      32,
+      42,
     );
     await page.setViewportSize({ width: 1000, height: 800 });
     await expect
       .poll(() => control(page).evaluate((e) => e.clientWidth))
-      .toBe(32);
+      .toBe(42);
   });
 
   test("opens on click, Enter and Space and toggles aria-expanded", async ({
@@ -269,4 +269,72 @@ test.describe("MCP control and panel", () => {
       ),
     ).toBe(true);
   });
+
+  for (const width of [1024, 1280, 1440]) {
+    test(`at ${width} px the header fits: nothing cut, nothing overlapping, panel under the control`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page);
+      const boxOf = async (loc: import("@playwright/test").Locator) =>
+        (await loc.boundingBox())!;
+      const mcp = await boxOf(control(page));
+      const download = await boxOf(
+        page.locator("header button").filter({
+          has: page.getByAltText("Download icon"),
+        }),
+      );
+      const logout = await boxOf(
+        page.locator("header button").filter({
+          has: page.getByAltText("Logout icon"),
+        }),
+      );
+      const selects = [
+        await boxOf(page.locator("#year-select")),
+        await boxOf(page.locator("#month-select")),
+        await boxOf(page.locator("#type-select")),
+      ];
+      const inside = (b: { x: number; width: number }) =>
+        b.x >= 0 && b.x + b.width <= width;
+      const overlap = (
+        a: { x: number; width: number },
+        b: { x: number; width: number },
+      ) => a.x < b.x + b.width && b.x < a.x + a.width;
+      for (const b of [mcp, download, logout, ...selects]) {
+        expect(inside(b)).toBe(true);
+      }
+      for (const button of [mcp, download, logout]) {
+        for (const select of selects) {
+          expect(overlap(button, select)).toBe(false);
+        }
+      }
+      // Same size as the neighbouring buttons.
+      expect(mcp.height).toBe(download.height);
+      expect(mcp.height).toBe(logout.height);
+      expect(overlap(mcp, download)).toBe(false);
+      expect(overlap(download, logout)).toBe(false);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth === window.innerWidth,
+        ),
+      ).toBe(true);
+      // The download and logout keep their names when their words give way.
+      await expect(
+        page.getByRole("button", { name: "Download Jahreskalender ICS" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Ausloggen" }),
+      ).toBeVisible();
+
+      await control(page).click();
+      const panelBox = await boxOf(panel(page));
+      expect(panelBox.y).toBeGreaterThanOrEqual(mcp.y + mcp.height);
+      expect(panelBox.x).toBeGreaterThanOrEqual(0);
+      expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(width);
+      // Hangs from the control: its right edge is the control's.
+      expect(
+        Math.abs(panelBox.x + panelBox.width - (mcp.x + mcp.width)),
+      ).toBeLessThanOrEqual(1);
+    });
+  }
 });

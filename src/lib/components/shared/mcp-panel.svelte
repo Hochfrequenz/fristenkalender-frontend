@@ -10,6 +10,9 @@
   export let selectedMonth: MonthValue;
   export let selectedYear: number;
 
+  // static/icons/ai.svg is icons/ai.svg of Hochfrequenz/companystylesheet (0ef9d69), unmodified.
+  // The submodule is not bumped for it: later stylesheet versions strip the viewBox from the
+  // icons this app already uses (download, logout, herz, glossar), which then render cropped.
   const LABEL = "Mit KI-Agent verbinden";
   const own = MCP_FAMILY.find((entry) => entry.slug === OWN_SLUG)!;
   const panelId = "mcp-panel";
@@ -71,16 +74,15 @@
     aria-label={LABEL}
     title={LABEL}
     on:click={() => (open = !open)}
-    class="flex items-center justify-center gap-2 h-8 w-8 mcpword:w-auto mcpword:px-3 rounded-full
-      bg-fristenkalender_secondary text-black/70 text-sm font-medium shadow-md ring-1 ring-black/5
-      transition-colors duration-300 hover:bg-white
-      focus:outline-none focus-visible:ring-2 focus-visible:ring-fristenkalender_tone"
+    class="flex items-center justify-center gap-2 h-12 rounded-full bg-fristenkalender_secondary
+      text-black/70 text-[16px] py-3 px-3 mcpword:px-5 shadow-md ring-1 ring-black/5
+      transition-all duration-300 ease-in-out hover:scale-105"
   >
     <img
-      src="{base}/companystylesheet/icons/ai.svg"
+      src="{base}/icons/ai.svg"
       alt=""
-      width="14"
-      height="14"
+      width="18"
+      height="18"
       aria-hidden="true"
     />
     <span class="sr-only mcpword:not-sr-only">MCP</span>

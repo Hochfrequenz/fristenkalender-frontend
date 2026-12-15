@@ -4,8 +4,9 @@ export default {
   theme: {
     extend: {
       // mcpword: from here on the MCP control shows the word beside its icon.
+      // btnwords: from here on download and logout show their words, below only the icon.
       // mcppanel: from here on the panel hangs from the control (below, it spans the viewport).
-      screens: { mcpword: "93.5rem", mcppanel: "900px" },
+      screens: { mcpword: "95rem", mcppanel: "900px", btnwords: "91rem" },
       colors: {
         off_white: "#E7E6E5",
         ahb_primary: "#ff569c",
