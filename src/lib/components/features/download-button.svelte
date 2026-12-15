@@ -9,6 +9,10 @@
   export let selectedYear: number;
 
   let isDownloading = false;
+  // The visible words give way to the icon on a narrow header; the name stays.
+  $: label = isDownloading
+    ? "Download gestartet"
+    : "Download Jahreskalender ICS";
   let cooldownInterval: number | null = null;
 
   onDestroy(() => {
@@ -38,6 +42,8 @@
   <button
     on:click={handleDownload}
     disabled={isDownloading}
+    aria-label={label}
+    title={label}
     class="
       flex
       items-center
@@ -47,23 +53,25 @@
       {background}
       {textColor}
       text-[16px]
+      h-12
       py-3
-      px-5
+      px-3
+      btnwords:px-5
       shadow-md
       ring-1
       ring-black/5
       transition-all
       duration-300
       ease-in-out
-      min-w-[290px]
+      btnwords:min-w-[290px]
       {isDownloading ? 'opacity-60 cursor-not-allowed' : 'hover:scale-105'}"
   >
     {#if isDownloading}
       <IconSpinner size={25} fillColor="fill-white" />
-      Download gestartet
+      <span class="hidden btnwords:inline">Download gestartet</span>
     {:else}
       <IconDownload />
-      Download Jahreskalender ICS
+      <span class="hidden btnwords:inline">Download Jahreskalender ICS</span>
     {/if}
   </button>
 </div>

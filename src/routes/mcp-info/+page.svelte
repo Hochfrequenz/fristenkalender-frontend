@@ -1,0 +1,226 @@
+<script lang="ts">
+  import { base } from "$app/paths";
+  import { CodeBlock, CopyButton, Tabs } from "$lib/components";
+  import { MCP_FAMILY, OWN_SLUG } from "$lib/config/mcp-family";
+
+  const own = MCP_FAMILY.find((entry) => entry.slug === OWN_SLUG)!;
+
+  // Only clients verified against this server are listed. Add one only after verifying it.
+  const clientTabs = [
+    { id: "claude", label: "Claude" },
+    { id: "claude-code", label: "Claude Code" },
+    { id: "vscode", label: "VS Code" },
+    { id: "opencode", label: "opencode" },
+  ];
+
+  const familyClaudeCode = MCP_FAMILY.map(
+    (e) => `claude mcp add --transport http ${e.slug} ${e.mcpUrl}`,
+  ).join("\n");
+
+  const familyVscode = JSON.stringify(
+    {
+      servers: Object.fromEntries(
+        MCP_FAMILY.map((e) => [e.slug, { type: "http", url: e.mcpUrl }]),
+      ),
+    },
+    null,
+    2,
+  );
+
+  const familyOpencode = JSON.stringify(
+    {
+      $schema: "https://opencode.ai/config.json",
+      mcp: Object.fromEntries(
+        MCP_FAMILY.map((e) => [
+          e.slug,
+          { type: "remote", url: e.mcpUrl, enabled: true },
+        ]),
+      ),
+    },
+    null,
+    2,
+  );
+
+  const ownClaudeCode = `claude mcp add --transport http ${own.slug} ${own.mcpUrl}`;
+
+  const ownVscode = JSON.stringify(
+    { servers: { [own.slug]: { type: "http", url: own.mcpUrl } } },
+    null,
+    2,
+  );
+
+  const ownOpencode = JSON.stringify(
+    {
+      $schema: "https://opencode.ai/config.json",
+      mcp: { [own.slug]: { type: "remote", url: own.mcpUrl, enabled: true } },
+    },
+    null,
+    2,
+  );
+
+  const opencodeAuth = `opencode mcp auth ${own.slug}`;
+
+  // #1f5f55 on the card background (#D4EDE8) has a contrast of 6.0:1.
+  const link = "text-[#1f5f55] font-medium underline hover:no-underline";
+  const caption = "text-sm text-black/70 pb-2";
+  const h2 =
+    "flex text-lg border-b-2 border-fristenkalender_tone text-black/70 pb-3 mb-5 uppercase";
+</script>
+
+<section class="bg-fristenkalender_primary flex-grow overflow-y-auto">
+  <div class="flex justify-center px-4 py-10">
+    <div
+      class="rounded-3xl w-full max-w-2xl min-w-0 bg-fristenkalender_secondary p-8 md:p-12
+      shadow-lg ring-1 ring-black/5"
+    >
+      <h1 class="text-3xl text-black/70 pb-5">MCP-Integration</h1>
+
+      <h2 class={h2}>Server-Adresse</h2>
+      <div class="flex items-center gap-2 pb-3">
+        <code
+          class="flex-1 min-w-0 break-all bg-white/60 border border-fristenkalender_tone rounded-lg px-3 py-2 font-mono text-xs text-black/80"
+          >{own.mcpUrl}</code
+        >
+        <CopyButton text={own.mcpUrl} />
+      </div>
+      <p class="text-black/70 text-sm pb-8">
+        Beim ersten Verbinden öffnet sich eine Anmeldung mit deinem Konto für
+        diese App.
+      </p>
+
+      <h2 class={h2}>Alle fünf</h2>
+      <div class="pb-8 text-black/70">
+        <Tabs tabs={clientTabs} id="family" label="Alle fünf" let:active>
+          {#if active === "claude"}
+            <ul class="space-y-2" data-testid="mcp-claude-rows">
+              {#each MCP_FAMILY as entry (entry.slug)}
+                <li
+                  class="bg-white/60 border border-fristenkalender_tone rounded-lg px-3 py-2"
+                >
+                  <div class="text-sm font-medium">{entry.displayName}</div>
+                  <div class="flex items-center gap-2 pt-1">
+                    <code
+                      class="flex-1 min-w-0 break-all font-mono text-xs text-black/80"
+                      >{entry.mcpUrl}</code
+                    >
+                    <CopyButton text={entry.mcpUrl} />
+                  </div>
+                </li>
+              {/each}
+            </ul>
+          {:else if active === "claude-code"}
+            <CodeBlock text={familyClaudeCode} />
+          {:else if active === "vscode"}
+            <p class={caption}>
+              <code class="font-mono">.vscode/mcp.json</code>
+            </p>
+            <CodeBlock text={familyVscode} />
+          {:else if active === "opencode"}
+            <p class={caption}><code class="font-mono">opencode.json</code></p>
+            <CodeBlock text={familyOpencode} />
+          {/if}
+        </Tabs>
+      </div>
+
+      <h2 class={h2}>Einrichtung</h2>
+      <div class="pb-8 text-black/70">
+        <Tabs tabs={clientTabs} id="setup" label="Einrichtung" let:active>
+          {#if active === "claude"}
+            <p class={caption}>
+              In Claude (claude.ai oder Claude Desktop) unter Einstellungen →
+              Konnektoren einen benutzerdefinierten Konnektor hinzufügen und
+              diese Adresse eintragen:
+            </p>
+            <div class="flex items-center gap-2">
+              <code
+                class="flex-1 min-w-0 break-all bg-white/60 border border-fristenkalender_tone rounded-lg px-3 py-2 font-mono text-xs text-black/80"
+                >{own.mcpUrl}</code
+              >
+              <CopyButton text={own.mcpUrl} />
+            </div>
+            <p class="pt-3 text-sm">
+              <a
+                class={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+                >Anleitung</a
+              >
+            </p>
+          {:else if active === "claude-code"}
+            <CodeBlock text={ownClaudeCode} />
+            <p class="text-sm pt-2">
+              Danach im Claude-Prompt <code class="font-mono">/mcp</code> öffnen und
+              „Authenticate“ wählen (öffnet das Login-Fenster).
+            </p>
+            <p class="pt-3 text-sm">
+              <a
+                class={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://code.claude.com/docs/en/mcp">Anleitung</a
+              >
+            </p>
+          {:else if active === "vscode"}
+            <p class={caption}>
+              In <code class="font-mono">.vscode/mcp.json</code> eintragen:
+            </p>
+            <CodeBlock text={ownVscode} />
+            <p class="pt-3 text-sm">
+              <a
+                class={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://code.visualstudio.com/docs/copilot/chat/mcp-servers"
+                >Anleitung</a
+              >
+            </p>
+          {:else if active === "opencode"}
+            <p class={caption}>
+              In deine <code class="font-mono">opencode.json</code> eintragen
+              (Repo-Root oder global unter
+              <code class="font-mono">~/.config/opencode/opencode.json</code>):
+            </p>
+            <CodeBlock text={ownOpencode} />
+            <p class="text-sm pt-2 pb-2">Danach einmalig anmelden:</p>
+            <CodeBlock text={opencodeAuth} />
+            <p class="pt-3 text-sm">
+              <a
+                class={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://opencode.ai/docs/mcp-servers/">Anleitung</a
+              >
+            </p>
+          {/if}
+        </Tabs>
+      </div>
+
+      <p class="text-black/70 text-sm" data-testid="mcp-family-row">
+        {#each MCP_FAMILY as entry, i (entry.slug)}
+          {#if i > 0}{" · "}{/if}
+          {#if entry.slug === OWN_SLUG}
+            <span aria-current="page" class="font-medium">{entry.label}</span>
+          {:else}
+            <a
+              class="hover:underline"
+              href={entry.infoUrl}
+              target="_blank"
+              rel="noopener noreferrer">{entry.label}</a
+            >
+          {/if}
+        {/each}
+      </p>
+
+      <div
+        class="mt-6 pt-5 border-t-2 border-dashed border-fristenkalender_tone"
+      >
+        <a
+          href="{base}/"
+          class="text-black/70 hover:underline inline-flex items-center gap-1"
+          >← Zurück zur Startseite</a
+        >
+      </div>
+    </div>
+  </div>
+</section>
