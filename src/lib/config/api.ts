@@ -5,13 +5,13 @@
 //      entrypoint (hf-apps-collection ADR-0008).
 //   2. import.meta.env.VITE_API_URL — the build-time value, used by `vite dev` and the
 //      Azure Static Web Apps builds, which have no entrypoint.
-//   3. DEFAULT_API_URL — last resort.
+//   3. DEFAULT_API_URL — last resort: the production API.
 //
-// Without step 1 the container would silently use DEFAULT_API_URL, which is a DIFFERENT
-// host from the one the Azure builds target: the version, docs and MCP endpoints do not
-// exist there, so the footer version, the API link and the whole MCP page would break
-// while calendar generation kept working — a failure that is easy to miss.
-const DEFAULT_API_URL = "https://fristenkalender.azurewebsites.net";
+// The production API runs next to this app in hf-apps-collection (ADR-0028 there); stage
+// has its own (https://fristenkalender-api-stage.hochfrequenz.app). A stage container that lost step 1
+// would therefore talk to PRODUCTION's backend while looking fine, which is why the compose
+// stacks mark APP_API_URL as required.
+const DEFAULT_API_URL = "https://fristenkalender-api.hochfrequenz.app";
 
 const runtimeApiUrl =
   typeof window !== "undefined" ? window.__APP_CONFIG__?.apiUrl : undefined;
