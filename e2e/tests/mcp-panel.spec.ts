@@ -80,8 +80,6 @@ test.describe("MCP control and panel", () => {
 
   test("has exactly three rows and no other text", async ({ page }) => {
     await open(page);
-    await page.clock.setFixedTime(new Date("2026-12-18T00:00:00+01:00"));
-    await page.reload();
     await control(page).click();
     const rows = panel(page).locator("> *");
     await expect(rows).toHaveCount(3);
@@ -188,8 +186,6 @@ test.describe("MCP control and panel", () => {
     page,
   }) => {
     await open(page);
-    await page.clock.setFixedTime(new Date("2026-12-18T00:00:00+01:00"));
-    await page.reload();
     await control(page).click();
     const nav = page.getByRole("navigation", {
       name: "MCP-Server der Familie",
@@ -214,38 +210,6 @@ test.describe("MCP control and panel", () => {
     await expect(setup).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  // Date gate for MaKo-Prozesse (live 2026-12-18). Delete together with the gate.
-  test("MaKo-Prozesse is absent from the family row before 2026-12-18", async ({
-    page,
-  }) => {
-    await page.clock.setFixedTime(new Date("2026-12-17T23:59:59+01:00"));
-    await open(page);
-    await control(page).click();
-    const nav = page.getByRole("navigation", {
-      name: "MCP-Server der Familie",
-    });
-    await expect(nav.locator("p")).toHaveText(
-      "AHB-Tabellen · Fristenkalender · Bedingungsbaum · EBD",
-    );
-    await expect(nav.getByText("MaKo-Prozesse")).toHaveCount(0);
-    await expect(nav.locator("p a")).toHaveCount(3);
-    // Separators: one between each pair, none at the ends.
-    await expect(nav.locator('p [aria-hidden="true"]')).toHaveCount(3);
-  });
-
-  test("before 2026-12-18 no element in the header links to MaKo-Prozesse, panel closed or open", async ({
-    page,
-  }) => {
-    await page.clock.setFixedTime(new Date("2026-12-17T23:59:59+01:00"));
-    await open(page);
-    const links = page.locator('header a[href*="mako-prozesse"]');
-    await expect(links).toHaveCount(0);
-    await expect(page.locator("header")).not.toContainText("MaKo-Prozesse");
-    await control(page).click();
-    await expect(links).toHaveCount(0);
-    await expect(page.locator("header")).not.toContainText("MaKo-Prozesse");
-  });
-
   test("Tab out of the last element closes the panel", async ({ page }) => {
     await open(page);
     await control(page).click();
@@ -257,10 +221,7 @@ test.describe("MCP control and panel", () => {
     await expect(control(page)).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("MaKo-Prozesse is in the family row from 2026-12-18 on", async ({
-    page,
-  }) => {
-    await page.clock.setFixedTime(new Date("2026-12-18T00:00:00+01:00"));
+  test("MaKo-Prozesse is in the family row", async ({ page }) => {
     await open(page);
     await control(page).click();
     const nav = page.getByRole("navigation", {
