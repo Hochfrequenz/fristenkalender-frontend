@@ -106,9 +106,12 @@ test.describe("/mcp-info/", () => {
   test("Codex tab blocks", async ({ page }) => {
     const setup = page.getByRole("tablist", { name: "Einrichtung" });
     await setup.getByRole("tab", { name: "Codex", exact: true }).click();
-    const own = page.locator('[role=tabpanel][aria-labelledby^="setup-"] pre');
+    const own = page
+      .locator('[role=tabpanel][aria-labelledby^="setup-"]')
+      .filter({ visible: true })
+      .locator("pre");
     await expect(own).toHaveCount(1);
-    expect((await own.innerText()).trim()).toBe(
+    expect((await own.textContent())!.trim()).toBe(
       "codex mcp add fristenkalender --url https://fristenkalender-api.hochfrequenz.app/mcp\ncodex mcp login fristenkalender",
     );
     await expect(
@@ -122,9 +125,12 @@ test.describe("/mcp-info/", () => {
 
     const family = page.getByRole("tablist", { name: "Alle fünf" });
     await family.getByRole("tab", { name: "Codex", exact: true }).click();
-    const all = page.locator('[role=tabpanel][aria-labelledby^="family-"] pre');
+    const all = page
+      .locator('[role=tabpanel][aria-labelledby^="family-"]')
+      .filter({ visible: true })
+      .locator("pre");
     await expect(all).toHaveCount(1);
-    expect((await all.innerText()).trim().split("\n")).toEqual([
+    expect((await all.textContent())!.trim().split("\n")).toEqual([
       "codex mcp add ahb-tabellen --url https://ahb-tabellen.hochfrequenz.app/mcp",
       "codex mcp add fristenkalender --url https://fristenkalender-api.hochfrequenz.app/mcp",
       "codex mcp add bedingungsbaum --url https://ahbicht.hochfrequenz.app/mcp",
@@ -137,10 +143,12 @@ test.describe("/mcp-info/", () => {
     const clientId = "tpc_4u7VWpmW1MvEzjj9TcddvJ";
     const setup = page.getByRole("tablist", { name: "Einrichtung" });
     await setup.getByRole("tab", { name: "Cursor", exact: true }).click();
-    const panel = page.locator('[role=tabpanel][aria-labelledby^="setup-"]');
+    const panel = page
+      .locator('[role=tabpanel][aria-labelledby^="setup-"]')
+      .filter({ visible: true });
     const own = panel.locator("pre");
     await expect(own).toHaveCount(1);
-    expect(JSON.parse(await own.innerText())).toEqual({
+    expect(JSON.parse((await own.textContent())!)).toEqual({
       mcpServers: {
         fristenkalender: {
           url: "https://fristenkalender-api.hochfrequenz.app/mcp",
@@ -149,6 +157,9 @@ test.describe("/mcp-info/", () => {
       },
     });
     await expect(panel).toContainText("~/.cursor/mcp.json");
+    await expect(panel).toContainText(
+      "Die Konfiguration verbindet Cursor mit dem Produktivserver. Die Anmeldung mit Cursor wurde bisher nur für AHB-Tabellen geprüft, nicht für diesen Server.",
+    );
     await expect(panel).toContainText(
       "Danach in den Cursor-Einstellungen unter MCP anmelden.",
     );
@@ -159,10 +170,12 @@ test.describe("/mcp-info/", () => {
 
     const family = page.getByRole("tablist", { name: "Alle fünf" });
     await family.getByRole("tab", { name: "Cursor", exact: true }).click();
-    const familyPanel = page.locator(
-      '[role=tabpanel][aria-labelledby^="family-"]',
+    const familyPanel = page
+      .locator('[role=tabpanel][aria-labelledby^="family-"]')
+      .filter({ visible: true });
+    await expect(familyPanel).toContainText(
+      "~/.cursor/mcp.json für die fünf Produktivserver. Die Anmeldung mit Cursor wurde bisher nur für AHB-Tabellen geprüft.",
     );
-    await expect(familyPanel).toContainText("~/.cursor/mcp.json");
     const all = familyPanel.locator("pre");
     await expect(all).toHaveCount(1);
     const urls = [
@@ -179,7 +192,7 @@ test.describe("/mcp-info/", () => {
       "ebd",
       "mako-prozesse",
     ];
-    expect(JSON.parse(await all.innerText())).toEqual({
+    expect(JSON.parse((await all.textContent())!)).toEqual({
       mcpServers: Object.fromEntries(
         slugs.map((slug, i) => [
           slug,
