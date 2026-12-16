@@ -11,7 +11,7 @@
   const own = MCP_FAMILY.find((entry) => entry.slug === OWN_SLUG)!;
 
   // Only clients verified with the real client against our Auth0 tenant are listed (ADR-0030,
-  // Hochfrequenz/hf-apps-collection); if the check ran against a sibling server only, the page says so.
+  // Hochfrequenz/hf-apps-collection); one server is enough.
   // Add one only after verifying it.
   const clientTabs = [
     { id: "claude", label: "Claude" },
@@ -235,11 +235,10 @@
             </p>
             <CodeBlock text={ownCursor} />
             <p class="text-sm pt-2">
-              Die Konfiguration verbindet Cursor mit dem Produktivserver. Die
-              Anmeldung mit Cursor wurde bisher nur für AHB-Tabellen geprüft,
-              nicht für diesen Server. Danach in den Cursor-Einstellungen unter
-              MCP anmelden. Meldet der Chat trotzdem, dass die Anmeldung fehlt,
-              dort noch einmal anmelden.
+              Danach in den Cursor-Einstellungen unter MCP anmelden. Meldet der
+              Chat trotzdem, dass die Anmeldung fehlt, dort noch einmal
+              anmelden. Die Konfiguration verbindet Cursor mit dem
+              Produktivserver.
             </p>
             <p class="pt-3 text-sm">
               <a
@@ -288,7 +287,6 @@
           {:else if active === "cursor"}
             <p class={caption}>
               <code class="font-mono">~/.cursor/mcp.json</code> für die fünf Produktivserver.
-              Die Anmeldung mit Cursor wurde bisher nur für AHB-Tabellen geprüft.
             </p>
             <CodeBlock text={familyCursor} />
           {/if}

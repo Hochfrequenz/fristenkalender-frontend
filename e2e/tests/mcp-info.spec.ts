@@ -158,7 +158,7 @@ test.describe("/mcp-info/", () => {
     });
     await expect(panel).toContainText("~/.cursor/mcp.json");
     await expect(panel).toContainText(
-      "Die Konfiguration verbindet Cursor mit dem Produktivserver. Die Anmeldung mit Cursor wurde bisher nur für AHB-Tabellen geprüft, nicht für diesen Server.",
+      "Die Konfiguration verbindet Cursor mit dem Produktivserver.",
     );
     await expect(panel).toContainText(
       "Danach in den Cursor-Einstellungen unter MCP anmelden.",
@@ -174,7 +174,7 @@ test.describe("/mcp-info/", () => {
       .locator('[role=tabpanel][aria-labelledby^="family-"]')
       .filter({ visible: true });
     await expect(familyPanel).toContainText(
-      "~/.cursor/mcp.json für die fünf Produktivserver. Die Anmeldung mit Cursor wurde bisher nur für AHB-Tabellen geprüft.",
+      "~/.cursor/mcp.json für die fünf Produktivserver.",
     );
     const all = familyPanel.locator("pre");
     await expect(all).toHaveCount(1);
