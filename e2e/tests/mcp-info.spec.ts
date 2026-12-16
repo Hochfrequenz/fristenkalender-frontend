@@ -1,6 +1,6 @@
 import { expect, test } from "../fixtures/test-fixtures";
 
-const LABELS = ["Claude", "Claude Code", "VS Code", "opencode"];
+const LABELS = ["Claude", "Claude Code", "VS Code", "opencode", "Codex"];
 const QUESTIONS = [
   "Welches Datum ist der 10. Werktag im Januar 2027?",
   "Ist der 24.12.2026 ein Werktag?",
@@ -63,7 +63,7 @@ test.describe("/mcp-info/", () => {
     await expect(rows.getByRole("button", { name: "Kopieren" })).toHaveCount(5);
   });
 
-  test("one copy button per code block, exactly four Anleitung links", async ({
+  test("one copy button per code block, exactly five Anleitung links", async ({
     page,
   }) => {
     for (const name of ["Alle fünf", "Einrichtung"]) {
@@ -87,12 +87,42 @@ test.describe("/mcp-info/", () => {
         .locator('[role=tabpanel] a:text-is("Anleitung")')
         .count();
     }
-    expect(anleitung).toBe(4);
+    expect(anleitung).toBe(5);
     // No other external link in the page body apart from Anleitung and the family row.
     const others = page.locator(
       'section a[href^="http"]:not(:text-is("Anleitung"))',
     );
     const family = page.getByTestId("mcp-family-row").locator("a");
     expect(await others.count()).toBe(await family.count());
+  });
+
+  test("Codex tab blocks", async ({ page }) => {
+    const setup = page.getByRole("tablist", { name: "Einrichtung" });
+    await setup.getByRole("tab", { name: "Codex", exact: true }).click();
+    const own = page.locator('[role=tabpanel][aria-labelledby^="setup-"] pre');
+    await expect(own).toHaveCount(1);
+    expect((await own.innerText()).trim()).toBe(
+      "codex mcp add fristenkalender --url https://fristenkalender-api.hochfrequenz.app/mcp\ncodex mcp login fristenkalender",
+    );
+    await expect(
+      page.locator('[role=tabpanel][aria-labelledby^="setup-"] a', {
+        hasText: "Anleitung",
+      }),
+    ).toHaveAttribute("href", "https://developers.openai.com/codex/mcp");
+    await expect(
+      page.locator('[role=tabpanel][aria-labelledby^="setup-"]'),
+    ).toContainText("ohne abschließenden Schrägstrich");
+
+    const family = page.getByRole("tablist", { name: "Alle fünf" });
+    await family.getByRole("tab", { name: "Codex", exact: true }).click();
+    const all = page.locator('[role=tabpanel][aria-labelledby^="family-"] pre');
+    await expect(all).toHaveCount(1);
+    expect((await all.innerText()).trim().split("\n")).toEqual([
+      "codex mcp add ahb-tabellen --url https://ahb-tabellen.hochfrequenz.app/mcp",
+      "codex mcp add fristenkalender --url https://fristenkalender-api.hochfrequenz.app/mcp",
+      "codex mcp add bedingungsbaum --url https://ahbicht.hochfrequenz.app/mcp",
+      "codex mcp add ebd --url https://ebd.hochfrequenz.app/mcp",
+      "codex mcp add mako-prozesse --url https://mako-prozesse.hochfrequenz.app/mcp",
+    ]);
   });
 });
