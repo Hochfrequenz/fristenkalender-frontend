@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { tick } from "svelte";
-
   import { beforeNavigate } from "$app/navigation";
   import { base } from "$app/paths";
   import { CopyButton } from "$lib/components";
@@ -58,7 +56,9 @@
     if (target && root.contains(target)) return;
     open = false;
     if (target?.closest(FOCUSABLE)) return;
-    tick().then(() => button?.focus());
+    // Without preventDefault the mousedown that follows moves the focus on to body.
+    e.preventDefault();
+    button?.focus();
   }
 
   // Any in-app navigation closes the panel (the header stays mounted when only the query changes).
