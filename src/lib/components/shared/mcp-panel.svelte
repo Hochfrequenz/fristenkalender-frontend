@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tick } from "svelte";
+
   import { beforeNavigate } from "$app/navigation";
   import { base } from "$app/paths";
   import { CopyButton } from "$lib/components";
@@ -14,6 +16,9 @@
   const LABEL = "Mit KI-Agent verbinden";
   const own = MCP_FAMILY.find((entry) => entry.slug === OWN_SLUG)!;
   const panelId = "mcp-panel";
+  /** What a press may hand the focus to. A press on anything else returns it to the control. */
+  const FOCUSABLE =
+    'a[href],button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])';
 
   let open = false;
   let root: HTMLDivElement;
@@ -26,8 +31,9 @@
     button?.focus();
   }
 
+  // On the document, not the root: after a click on plain text in the panel the focus is on body.
   function onKeydown(e: KeyboardEvent) {
-    if (open && e.key === "Escape") {
+    if (open && e.key === "Escape" && !e.defaultPrevented) {
       e.preventDefault();
       closeToButton();
     }
@@ -45,10 +51,14 @@
   }
 
   // pointerdown, not click: a tap on something that is not clickable sends no click on iOS.
+  // A press on a control keeps its claim on the focus, plain content hands it back to the control.
   function onPointerDown(e: PointerEvent) {
-    if (open && e.target instanceof Node && !root.contains(e.target)) {
-      open = false;
-    }
+    if (!open) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (target && root.contains(target)) return;
+    open = false;
+    if (target?.closest(FOCUSABLE)) return;
+    tick().then(() => button?.focus());
   }
 
   // Any in-app navigation closes the panel (the header stays mounted when only the query changes).
@@ -60,12 +70,11 @@
     "underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-fristenkalender_tone";
 </script>
 
-<svelte:document on:pointerdown={onPointerDown} />
+<svelte:document on:pointerdown={onPointerDown} on:keydown={onKeydown} />
 
 <div
   class="relative flex-none"
   bind:this={root}
-  on:keydown={onKeydown}
   on:focusout={onFocusout}
   role="presentation"
 >

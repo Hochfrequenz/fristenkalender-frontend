@@ -43,6 +43,7 @@ export default [
         HTMLButtonElement: "readonly",
         FocusEvent: "readonly",
         HTMLElement: "readonly",
+        Element: "readonly",
         HTMLInputElement: "readonly",
         HTMLSelectElement: "readonly",
         KeyboardEvent: "readonly",
