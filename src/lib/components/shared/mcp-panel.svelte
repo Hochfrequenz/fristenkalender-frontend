@@ -2,7 +2,6 @@
   import { beforeNavigate } from "$app/navigation";
   import { base } from "$app/paths";
   import { CopyButton } from "$lib/components";
-  import { isMakoProzesseLive } from "$lib/config/mako-prozesse";
   import { MCP_FAMILY, OWN_SLUG } from "$lib/config/mcp-family";
   import { mcpQuestionForMonth } from "$lib/config/mcp-questions";
   import type { MonthValue } from "$lib/types/calendar-month";
@@ -21,15 +20,6 @@
   let button: HTMLButtonElement;
 
   $: question = mcpQuestionForMonth(selectedMonth, selectedYear);
-  // The clock of the browser, not the build: MaKo-Prozesse is listed from its go-live on, and
-  // before that its link is not in the DOM at all. Read at start and again when the panel opens.
-  // TODO: drop the filter together with the gate.
-  const visibleFamily = () => {
-    const live = isMakoProzesseLive(new Date());
-    return MCP_FAMILY.filter((e) => e.slug !== "mako-prozesse" || live);
-  };
-  let family = visibleFamily();
-  $: if (open) family = visibleFamily();
 
   function closeToButton() {
     open = false;
@@ -123,7 +113,7 @@
       class="flex gap-3 text-xs text-black/80"
     >
       <p class="min-w-0 flex-1">
-        {#each family as entry, i (entry.slug)}<span
+        {#each MCP_FAMILY as entry, i (entry.slug)}<span
             >{#if i > 0}<span aria-hidden="true">{" · "}</span
               >{/if}{#if entry.slug === OWN_SLUG}<span
                 aria-current="page"
