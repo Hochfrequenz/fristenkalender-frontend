@@ -7,6 +7,7 @@ const LABELS = [
   "opencode",
   "Codex",
   "Cursor",
+  "Gemini CLI",
 ];
 const QUESTIONS = [
   "Welches Datum ist der 10. Werktag im Januar 2027?",
@@ -70,7 +71,7 @@ test.describe("/mcp-info/", () => {
     await expect(rows.getByRole("button", { name: "Kopieren" })).toHaveCount(5);
   });
 
-  test("one copy button per code block, exactly six Anleitung links", async ({
+  test("one copy button per code block, exactly seven Anleitung links", async ({
     page,
   }) => {
     for (const name of ["Alle fünf", "Einrichtung"]) {
@@ -94,7 +95,7 @@ test.describe("/mcp-info/", () => {
         .locator('[role=tabpanel] a:text-is("Anleitung")')
         .count();
     }
-    expect(anleitung).toBe(6);
+    expect(anleitung).toBe(7);
     // No other external link in the page body apart from Anleitung and the family row.
     const others = page.locator(
       'section a[href^="http"]:not(:text-is("Anleitung"))',
@@ -197,6 +198,70 @@ test.describe("/mcp-info/", () => {
         slugs.map((slug, i) => [
           slug,
           { url: urls[i], auth: { CLIENT_ID: clientId } },
+        ]),
+      ),
+    });
+  });
+
+  test("Gemini CLI tab blocks", async ({ page }) => {
+    const clientId = "tpc_nghn67UJpqKMKyipVULuX3";
+    const redirectUri = "http://localhost:7777/oauth/callback";
+    const setup = page.getByRole("tablist", { name: "Einrichtung" });
+    await setup.getByRole("tab", { name: "Gemini CLI", exact: true }).click();
+    const panel = page
+      .locator('[role=tabpanel][aria-labelledby^="setup-"]')
+      .filter({ visible: true });
+    const own = panel.locator("pre");
+    await expect(own).toHaveCount(1);
+    expect(JSON.parse((await own.textContent())!)).toEqual({
+      mcpServers: {
+        fristenkalender: {
+          httpUrl: "https://fristenkalender-api.hochfrequenz.app/mcp",
+          oauth: { enabled: true, clientId, redirectUri },
+        },
+      },
+    });
+    await expect(panel).toContainText("~/.gemini/settings.json");
+    await expect(panel).toContainText(
+      "Die Konfiguration verbindet Gemini CLI mit dem Produktivserver. Danach in Gemini CLI mit /mcp auth fristenkalender anmelden. Der Login muss innerhalb von 5 Minuten abgeschlossen sein. Zeigt Gemini CLI den Server als „Disabled“, zuerst dem Ordner vertrauen (/permissions).",
+    );
+    await expect(panel.locator("a", { hasText: "Anleitung" })).toHaveAttribute(
+      "href",
+      "https://geminicli.com/docs/tools/mcp-server/",
+    );
+
+    const family = page.getByRole("tablist", { name: "Alle fünf" });
+    await family.getByRole("tab", { name: "Gemini CLI", exact: true }).click();
+    const familyPanel = page
+      .locator('[role=tabpanel][aria-labelledby^="family-"]')
+      .filter({ visible: true });
+    await expect(familyPanel).toContainText(
+      "~/.gemini/settings.json für die fünf Produktivserver.",
+    );
+    const all = familyPanel.locator("pre");
+    await expect(all).toHaveCount(1);
+    const urls = [
+      "https://ahb-tabellen.hochfrequenz.app/mcp",
+      "https://fristenkalender-api.hochfrequenz.app/mcp",
+      "https://ahbicht.hochfrequenz.app/mcp",
+      "https://ebd.hochfrequenz.app/mcp",
+      "https://mako-prozesse.hochfrequenz.app/mcp",
+    ];
+    const slugs = [
+      "ahb-tabellen",
+      "fristenkalender",
+      "bedingungsbaum",
+      "ebd",
+      "mako-prozesse",
+    ];
+    expect(JSON.parse((await all.textContent())!)).toEqual({
+      mcpServers: Object.fromEntries(
+        slugs.map((slug, i) => [
+          slug,
+          {
+            httpUrl: urls[i],
+            oauth: { enabled: true, clientId, redirectUri },
+          },
         ]),
       ),
     });
