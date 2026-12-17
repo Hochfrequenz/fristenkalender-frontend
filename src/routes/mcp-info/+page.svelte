@@ -1,12 +1,18 @@
 <script lang="ts">
   import { base } from "$app/paths";
   import { CodeBlock, CopyButton, Tabs } from "$lib/components";
-  import { MCP_FAMILY, OWN_SLUG } from "$lib/config/mcp-family";
+  import {
+    CURSOR_CLIENT_ID,
+    MCP_FAMILY,
+    OWN_SLUG,
+  } from "$lib/config/mcp-family";
   import { MCP_EXAMPLE_QUESTIONS } from "$lib/config/mcp-questions";
 
   const own = MCP_FAMILY.find((entry) => entry.slug === OWN_SLUG)!;
 
-  // Only clients verified against this server are listed. Add one only after verifying it.
+  // Only clients verified with the real client against our Auth0 tenant are listed (ADR-0030,
+  // Hochfrequenz/hf-apps-collection); one server is enough.
+  // Add one only after verifying it.
   const clientTabs = [
     { id: "claude", label: "Claude" },
     { id: "claude-code", label: "Claude Code" },
@@ -14,6 +20,8 @@
     { id: "opencode", label: "opencode" },
     // Codex verified on 2026-12-15 with Codex 0.177.4, Hochfrequenz/ahbicht-functions#818.
     { id: "codex", label: "Codex" },
+    // Cursor: verified on 2026-12-16 with Cursor 3.35.4 against AHB-Tabellen, Hochfrequenz/hf-apps-collection#111.
+    { id: "cursor", label: "Cursor" },
   ];
 
   const familyClaudeCode = MCP_FAMILY.map(
@@ -48,6 +56,21 @@
     (e) => `codex mcp add ${e.slug} --url ${e.mcpUrl}`,
   ).join("\n");
 
+  // Cursor always gets the production URLs (mcpUrl is a literal, also on stage and preview):
+  // the client id is only confirmed for the production servers.
+  const familyCursor = JSON.stringify(
+    {
+      mcpServers: Object.fromEntries(
+        MCP_FAMILY.map((e) => [
+          e.slug,
+          { url: e.mcpUrl, auth: { CLIENT_ID: CURSOR_CLIENT_ID } },
+        ]),
+      ),
+    },
+    null,
+    2,
+  );
+
   const ownClaudeCode = `claude mcp add --transport http ${own.slug} ${own.mcpUrl}`;
 
   const ownVscode = JSON.stringify(
@@ -68,6 +91,16 @@
   // Codex always gets the production URL (own.mcpUrl is a literal): its client
   // identification is tied to the exact URL string, only production URLs are registered.
   const ownCodex = `codex mcp add ${own.slug} --url ${own.mcpUrl}\ncodex mcp login ${own.slug}`;
+
+  const ownCursor = JSON.stringify(
+    {
+      mcpServers: {
+        [own.slug]: { url: own.mcpUrl, auth: { CLIENT_ID: CURSOR_CLIENT_ID } },
+      },
+    },
+    null,
+    2,
+  );
 
   const opencodeAuth = `opencode mcp auth ${own.slug}`;
 
@@ -196,6 +229,25 @@
                 href="https://developers.openai.com/codex/mcp">Anleitung</a
               >
             </p>
+          {:else if active === "cursor"}
+            <p class={caption}>
+              In <code class="font-mono">~/.cursor/mcp.json</code> eintragen:
+            </p>
+            <CodeBlock text={ownCursor} />
+            <p class="text-sm pt-2">
+              Danach in den Cursor-Einstellungen unter MCP anmelden. Meldet der
+              Chat trotzdem, dass die Anmeldung fehlt, dort noch einmal
+              anmelden. Die Konfiguration verbindet Cursor mit dem
+              Produktivserver.
+            </p>
+            <p class="pt-3 text-sm">
+              <a
+                class={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://cursor.com/docs/mcp">Anleitung</a
+              >
+            </p>
           {/if}
         </Tabs>
       </div>
@@ -232,6 +284,11 @@
             <CodeBlock text={familyOpencode} />
           {:else if active === "codex"}
             <CodeBlock text={familyCodex} />
+          {:else if active === "cursor"}
+            <p class={caption}>
+              <code class="font-mono">~/.cursor/mcp.json</code> für die fünf Produktivserver.
+            </p>
+            <CodeBlock text={familyCursor} />
           {/if}
         </Tabs>
       </div>
