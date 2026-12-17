@@ -110,9 +110,9 @@
       mcppanel:absolute mcppanel:inset-x-auto mcppanel:right-0 mcppanel:top-full mcppanel:mt-2 mcppanel:w-[26rem]"
   >
     <div class="flex items-center gap-3">
-      <code class="min-w-0 flex-1 break-all font-mono text-xs text-black/80"
-        >{own.mcpUrl}</code
-      >
+      <code class="min-w-0 flex-1 break-all font-mono text-xs text-black/80">
+        {own.mcpUrl}
+      </code>
       <CopyButton text={own.mcpUrl} />
     </div>
     <div class="flex items-center gap-3">
@@ -124,25 +124,32 @@
       class="flex gap-3 text-xs text-black/80"
     >
       <p class="min-w-0 flex-1">
-        {#each MCP_FAMILY as entry, i (entry.slug)}<span
-            >{#if i > 0}<span aria-hidden="true">{" · "}</span
-              >{/if}{#if entry.slug === OWN_SLUG}<span
+        {#each MCP_FAMILY as entry, i (entry.slug)}<span>
+            {#if i > 0}<span aria-hidden="true">
+                {" · "}
+              </span>{/if}{#if entry.slug === OWN_SLUG}<span
                 aria-current="page"
-                class="font-semibold">{entry.label}</span
-              >{:else}<a
+                class="font-semibold"
+              >
+                {entry.label}
+              </span>{:else}<a
                 href={entry.infoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                class={link}>{entry.label}</a
-              >{/if}</span
-          >{/each}
+                class={link}
+              >
+                {entry.label}
+              </a>{/if}
+          </span>{/each}
       </p>
       <a
         href="{base}/mcp-info/"
         target="_blank"
         rel="noopener noreferrer"
-        class="flex-none self-end font-medium {link}">Einrichten →</a
+        class="flex-none self-end font-medium {link}"
       >
+        Einrichten →
+      </a>
     </nav>
   </div>
 </div>

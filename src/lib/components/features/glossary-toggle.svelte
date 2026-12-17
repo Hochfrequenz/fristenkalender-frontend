@@ -55,16 +55,16 @@
                 </tr>
                 <tr>
                   <td class="py-2 pr-4 align-top font-medium">MaBiS</td>
-                  <td class="py-2"
-                    >Marktregeln für die Durchführung der Bilanzkreisabrechnung
-                    Strom</td
-                  >
+                  <td class="py-2">
+                    Marktregeln für die Durchführung der Bilanzkreisabrechnung
+                    Strom
+                  </td>
                 </tr>
                 <tr>
                   <td class="py-2 pr-4 align-top font-medium">GPKE</td>
-                  <td class="py-2"
-                    >Geschäftsprozesse zur Kundenbelieferung mit Elektrizität</td
-                  >
+                  <td class="py-2">
+                    Geschäftsprozesse zur Kundenbelieferung mit Elektrizität
+                  </td>
                 </tr>
                 <tr>
                   <td class="py-2 pr-4 align-top font-medium">GeLi Gas</td>
