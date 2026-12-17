@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
 
-  import { goto } from "$app/navigation";
+  import { afterNavigate, goto } from "$app/navigation";
   import { base } from "$app/paths";
   import { page } from "$app/stores";
   import { AuthButton, IconSymbol, McpPanel } from "$lib/components";
@@ -28,11 +28,27 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
   let latestRequest = 0;
 
-  onMount(() => {
+  // True while the reader types in the number field: a lone sign is then on its way to a
+  // valid number. Text that comes from the URL never counts as typing.
+  let typing = false;
+
+  function readUrl() {
     const params = $page.url.searchParams;
     startText = (params.get("start") ?? "").trim();
     tageText = (params.get("tage") ?? "").trim();
+    typing = false;
+  }
+
+  onMount(() => {
+    readUrl();
     ready = true;
+  });
+
+  // SvelteKit reuses this component when only the query changes: a link to /werktage/?...
+  // clicked here, or back/forward. The page's own writes are goto() navigations and are
+  // ignored, so they cannot loop or move the caret.
+  afterNavigate(({ type }) => {
+    if (ready && (type === "link" || type === "popstate")) readUrl();
   });
 
   onDestroy(() => {
@@ -48,7 +64,7 @@
       : "";
   // "-" and "+" are on the way to a valid number: no message while typing them.
   $: tageError =
-    tageText !== "" && tage === null && !/^[-+]$/.test(tageText)
+    tageText !== "" && tage === null && !(typing && /^[-+]$/.test(tageText))
       ? `„${tageText}“ ist keine gültige Anzahl Werktage (ganze Zahl von -999 bis 999, nicht 0).`
       : "";
   $: if (ready) schedule(startValid, startText, tage);
@@ -107,6 +123,7 @@
 
   function onTageInput(event: Event) {
     tageText = (event.currentTarget as HTMLInputElement).value.trim();
+    typing = true;
     updateUrl();
   }
 </script>

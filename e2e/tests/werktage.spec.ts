@@ -155,3 +155,54 @@ for (const width of [375, 768, 1280]) {
     expect(box.x + box.width).toBeLessThanOrEqual(width);
   });
 }
+
+test("a navigation inside the app and back/forward update fields and result", async ({
+  page,
+}) => {
+  await page.goto("/werktage/?start=2025-03-03&tage=3");
+  await expect(
+    page.getByText("Ergebnis: Donnerstag, 06.03.2025"),
+  ).toBeVisible();
+  // A link to the same route with another query, clicked in the app.
+  await page.evaluate(() => {
+    const a = document.createElement("a");
+    a.id = "test-link";
+    a.href = "/werktage/?start=2025-03-10&tage=1";
+    a.textContent = "link";
+    document.body.prepend(a);
+  });
+  await page.locator("#test-link").click();
+  await expect(page.getByText("Ergebnis: Dienstag, 11.03.2025")).toBeVisible();
+  await expect(page.getByLabel("Startdatum")).toHaveValue("2025-03-10");
+  await expect(page.getByLabel("Anzahl Werktage")).toHaveValue("1");
+  await page.goBack();
+  await expect(
+    page.getByText("Ergebnis: Donnerstag, 06.03.2025"),
+  ).toBeVisible();
+  await expect(page.getByLabel("Startdatum")).toHaveValue("2025-03-03");
+  await expect(page.getByLabel("Anzahl Werktage")).toHaveValue("3");
+  await page.goForward();
+  await expect(page.getByText("Ergebnis: Dienstag, 11.03.2025")).toBeVisible();
+});
+
+test("the caret stays where it is while typing in the middle of the number", async ({
+  page,
+}) => {
+  await page.goto("/werktage/?start=2025-03-03&tage=15");
+  const tage = page.getByLabel("Anzahl Werktage");
+  await expect(page.getByText("Ergebnis:")).toBeVisible();
+  await tage.focus();
+  await tage.press("Home");
+  await tage.press("2");
+  await page.waitForTimeout(500);
+  await tage.press("3");
+  await expect(tage).toHaveValue("2315");
+  await expect(page).toHaveURL(/tage=2315$/);
+});
+
+test("a bare sign loaded from a link is an invalid value", async ({ page }) => {
+  await page.goto("/werktage/?start=2025-03-03&tage=-");
+  await expect(
+    page.getByText("„-“ ist keine gültige Anzahl Werktage"),
+  ).toBeVisible();
+});
