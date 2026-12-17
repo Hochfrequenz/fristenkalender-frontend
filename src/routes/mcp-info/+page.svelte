@@ -3,6 +3,8 @@
   import { CodeBlock, CopyButton, Tabs } from "$lib/components";
   import {
     CURSOR_CLIENT_ID,
+    GEMINI_CLIENT_ID,
+    GEMINI_REDIRECT_URI,
     MCP_FAMILY,
     OWN_SLUG,
   } from "$lib/config/mcp-family";
@@ -22,6 +24,8 @@
     { id: "codex", label: "Codex" },
     // Cursor: verified on 2026-12-16 with Cursor 3.35.4 against AHB-Tabellen, Hochfrequenz/hf-apps-collection#111.
     { id: "cursor", label: "Cursor" },
+    // Gemini CLI: verified on 2026-12-17 with Gemini CLI 0.74.0 against AHB-Tabellen, Hochfrequenz/hf-apps-collection#110.
+    { id: "gemini", label: "Gemini CLI" },
   ];
 
   const familyClaudeCode = MCP_FAMILY.map(
@@ -71,6 +75,25 @@
     2,
   );
 
+  // Like Cursor, Gemini CLI always gets the production URLs (also on stage and preview).
+  const geminiOauth = {
+    enabled: true,
+    clientId: GEMINI_CLIENT_ID,
+    redirectUri: GEMINI_REDIRECT_URI,
+  };
+  const familyGemini = JSON.stringify(
+    {
+      mcpServers: Object.fromEntries(
+        MCP_FAMILY.map((e) => [
+          e.slug,
+          { httpUrl: e.mcpUrl, oauth: geminiOauth },
+        ]),
+      ),
+    },
+    null,
+    2,
+  );
+
   const ownClaudeCode = `claude mcp add --transport http ${own.slug} ${own.mcpUrl}`;
 
   const ownVscode = JSON.stringify(
@@ -96,6 +119,16 @@
     {
       mcpServers: {
         [own.slug]: { url: own.mcpUrl, auth: { CLIENT_ID: CURSOR_CLIENT_ID } },
+      },
+    },
+    null,
+    2,
+  );
+
+  const ownGemini = JSON.stringify(
+    {
+      mcpServers: {
+        [own.slug]: { httpUrl: own.mcpUrl, oauth: geminiOauth },
       },
     },
     null,
@@ -248,6 +281,30 @@
                 href="https://cursor.com/docs/mcp">Anleitung</a
               >
             </p>
+          {:else if active === "gemini"}
+            <p class={caption}>
+              In <code class="font-mono">~/.gemini/settings.json</code> eintragen:
+            </p>
+            <CodeBlock text={ownGemini} />
+            <p class="text-sm pt-2">
+              Die Konfiguration verbindet Gemini CLI mit dem Produktivserver.
+              Danach in Gemini CLI mit
+              <code class="font-mono">/mcp auth {own.slug}</code> anmelden. Der
+              Login muss innerhalb von 5 Minuten abgeschlossen sein. Zeigt
+              Gemini CLI den Server als „Disabled“, kann das daran liegen, dass
+              der aktuelle Ordner nicht als vertrauenswürdig gilt: Gemini CLI
+              dann in einem vertrauenswürdigen Ordner starten. Mit
+              <code class="font-mono">/permissions</code> nur Ordner freigeben, deren
+              Inhalt und Konfiguration bekannt sind.
+            </p>
+            <p class="pt-3 text-sm">
+              <a
+                class={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://geminicli.com/docs/tools/mcp-server/">Anleitung</a
+              >
+            </p>
           {/if}
         </Tabs>
       </div>
@@ -289,6 +346,12 @@
               <code class="font-mono">~/.cursor/mcp.json</code> für die fünf Produktivserver.
             </p>
             <CodeBlock text={familyCursor} />
+          {:else if active === "gemini"}
+            <p class={caption}>
+              <code class="font-mono">~/.gemini/settings.json</code> für die fünf
+              Produktivserver.
+            </p>
+            <CodeBlock text={familyGemini} />
           {/if}
         </Tabs>
       </div>
