@@ -168,8 +168,9 @@
       <div class="flex items-center gap-2 pb-3">
         <code
           class="flex-1 min-w-0 break-all bg-white/60 border border-fristenkalender_tone rounded-lg px-3 py-2 font-mono text-xs text-black/80"
-          >{own.mcpUrl}</code
         >
+          {own.mcpUrl}
+        </code>
         <CopyButton text={own.mcpUrl} />
       </div>
       <p class="text-black/70 text-sm pb-8">
@@ -189,8 +190,9 @@
             <div class="flex items-center gap-2">
               <code
                 class="flex-1 min-w-0 break-all bg-white/60 border border-fristenkalender_tone rounded-lg px-3 py-2 font-mono text-xs text-black/80"
-                >{own.mcpUrl}</code
               >
+                {own.mcpUrl}
+              </code>
               <CopyButton text={own.mcpUrl} />
             </div>
             <p class="pt-3 text-sm">
@@ -199,8 +201,9 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
-                >Anleitung</a
               >
+                Anleitung
+              </a>
             </p>
           {:else if active === "claude-code"}
             <CodeBlock text={ownClaudeCode} />
@@ -213,8 +216,10 @@
                 class={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                href="https://code.claude.com/docs/en/mcp">Anleitung</a
+                href="https://code.claude.com/docs/en/mcp"
               >
+                Anleitung
+              </a>
             </p>
           {:else if active === "vscode"}
             <p class={caption}>
@@ -227,8 +232,9 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 href="https://code.visualstudio.com/docs/copilot/chat/mcp-servers"
-                >Anleitung</a
               >
+                Anleitung
+              </a>
             </p>
           {:else if active === "opencode"}
             <p class={caption}>
@@ -244,8 +250,10 @@
                 class={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                href="https://opencode.ai/docs/mcp-servers/">Anleitung</a
+                href="https://opencode.ai/docs/mcp-servers/"
               >
+                Anleitung
+              </a>
             </p>
           {:else if active === "codex"}
             <CodeBlock text={ownCodex} />
@@ -259,8 +267,10 @@
                 class={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                href="https://developers.openai.com/codex/mcp">Anleitung</a
+                href="https://developers.openai.com/codex/mcp"
               >
+                Anleitung
+              </a>
             </p>
           {:else if active === "cursor"}
             <p class={caption}>
@@ -278,8 +288,10 @@
                 class={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                href="https://cursor.com/docs/mcp">Anleitung</a
+                href="https://cursor.com/docs/mcp"
               >
+                Anleitung
+              </a>
             </p>
           {:else if active === "gemini"}
             <p class={caption}>
@@ -302,8 +314,10 @@
                 class={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                href="https://geminicli.com/docs/tools/mcp-server/">Anleitung</a
+                href="https://geminicli.com/docs/tools/mcp-server/"
               >
+                Anleitung
+              </a>
             </p>
           {/if}
         </Tabs>
@@ -322,8 +336,9 @@
                   <div class="flex items-center gap-2 pt-1">
                     <code
                       class="flex-1 min-w-0 break-all font-mono text-xs text-black/80"
-                      >{entry.mcpUrl}</code
                     >
+                      {entry.mcpUrl}
+                    </code>
                     <CopyButton text={entry.mcpUrl} />
                   </div>
                 </li>
@@ -366,8 +381,10 @@
               class="hover:underline"
               href={entry.infoUrl}
               target="_blank"
-              rel="noopener noreferrer">{entry.label}</a
+              rel="noopener noreferrer"
             >
+              {entry.label}
+            </a>
           {/if}
         {/each}
       </p>
@@ -378,8 +395,9 @@
         <a
           href="{base}/"
           class="text-black/70 hover:underline inline-flex items-center gap-1"
-          >← Zurück zur Startseite</a
         >
+          ← Zurück zur Startseite
+        </a>
       </div>
     </div>
   </div>

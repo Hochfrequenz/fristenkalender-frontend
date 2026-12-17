@@ -12,12 +12,6 @@
     "moduleResolution": "bundler",
     "module": "esnext",
     "target": "esnext",
-    "paths": {
-      "$lib": ["./src/lib"],
-      "$lib/*": ["./src/lib/*"],
-      "$src": ["./src"],
-      "$src/*": ["./src/*"]
-    },
     "types": ["vite/client", "node", "@sveltejs/kit"]
   },
   "include": [
