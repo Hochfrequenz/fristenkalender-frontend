@@ -46,8 +46,9 @@
     startText !== "" && !startValid
       ? `„${startText}“ ist kein gültiges Startdatum (JJJJ-MM-TT).`
       : "";
+  // "-" and "+" are on the way to a valid number: no message while typing them.
   $: tageError =
-    tageText !== "" && tage === null
+    tageText !== "" && tage === null && !/^[-+]$/.test(tageText)
       ? `„${tageText}“ ist keine gültige Anzahl Werktage (ganze Zahl von -999 bis 999, nicht 0).`
       : "";
   $: if (ready) schedule(startValid, startText, tage);
@@ -65,13 +66,21 @@
   async function calculate(start: string, days: number) {
     const mine = ++latestRequest;
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/AddWorkingDays/${start}/${days}?end_date_type=inclusive`,
-      );
+      // Workaround for Hochfrequenz/fristenkalender-functions#426: AddWorkingDays with -1
+      // and end_date_type=inclusive answers the NEXT Werktag. PreviousWorkingDay gives the
+      // same date as "-1 Werktag, inclusive" should (checked for weekend, Feiertag and
+      // year-end starts). Remove this branch once #426 is fixed.
+      const url =
+        days === -1
+          ? `${API_BASE_URL}/api/PreviousWorkingDay/${start}`
+          : `${API_BASE_URL}/api/AddWorkingDays/${start}/${days}?end_date_type=inclusive`;
+      const response = await fetch(url);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const body = await response.json();
       if (mine !== latestRequest) return;
-      result = formatResult(body.result_date);
+      result = formatResult(
+        days === -1 ? body.previous_working_day : body.result_date,
+      );
     } catch (error) {
       if (mine !== latestRequest) return;
       console.error(error);
@@ -146,28 +155,42 @@
           Startdatum
           <input
             type="date"
+            aria-describedby={startError ? "start-error" : undefined}
+            aria-invalid={startError ? "true" : undefined}
             class="rounded border border-black/30 bg-white px-2 py-1"
             value={startValid ? startText : ""}
             on:input={onStartInput}
           />
         </label>
-        <label class="flex flex-col gap-1 text-black/70">
-          Anzahl Werktage
-          <input
-            type="text"
-            inputmode="numeric"
-            autocomplete="off"
-            class="rounded border border-black/30 bg-white px-2 py-1"
-            value={tageText}
-            on:input={onTageInput}
-          />
-          <span class="text-sm text-black/60">negativ: Werktage davor</span>
-        </label>
+        <div class="flex flex-col gap-1 text-black/70">
+          <label class="flex flex-col gap-1">
+            Anzahl Werktage
+            <input
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              class="rounded border border-black/30 bg-white px-2 py-1"
+              value={tageText}
+              aria-describedby={tageError
+                ? "tage-hint tage-error"
+                : "tage-hint"}
+              aria-invalid={tageError ? "true" : undefined}
+              on:input={onTageInput}
+            />
+          </label>
+          <span id="tage-hint" class="text-sm text-black/60">
+            negativ: Werktage davor
+          </span>
+        </div>
       </div>
 
       <div aria-live="polite" class="flex flex-col gap-1">
-        {#if startError}<p class="text-red-700">{startError}</p>{/if}
-        {#if tageError}<p class="text-red-700">{tageError}</p>{/if}
+        {#if startError}<p id="start-error" class="text-red-700">
+            {startError}
+          </p>{/if}
+        {#if tageError}<p id="tage-error" class="text-red-700">
+            {tageError}
+          </p>{/if}
         {#if unavailable}
           <p class="text-red-700">
             Die Berechnung ist gerade nicht erreichbar.

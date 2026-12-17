@@ -83,7 +83,7 @@
 
 <div class="flex flex-col h-full bg-fristenkalender_secondary relative">
   <Header bind:selectedYear bind:selectedMonth bind:selectedType />
-  <div class="flex flex-row justify-between">
+  <div class="flex flex-row flex-wrap justify-between">
     <div class="flex flex-col px-24 py-12">
       <h1 class="text-2xl font-medium text-black/70">
         {monthNameMap[selectedMonth].charAt(0).toUpperCase() +

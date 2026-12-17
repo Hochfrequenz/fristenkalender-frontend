@@ -1,8 +1,8 @@
 // Validation and formatting for the Werktage page (/werktage/).
 
-export const MIN_YEAR = 1900;
-export const MAX_YEAR = 2100;
-export const MAX_TAGE = 999;
+const MIN_YEAR = 1900;
+const MAX_YEAR = 2100;
+const MAX_TAGE = 999;
 
 /** A real calendar date `YYYY-MM-DD` in the years 1900 to 2100, else false. */
 export function isValidStart(text: string): boolean {

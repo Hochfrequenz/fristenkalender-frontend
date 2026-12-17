@@ -83,3 +83,75 @@ test("the calendar page links to the Werktage page", async ({ page }) => {
   await page.getByRole("link", { name: "Werktage berechnen" }).click();
   await expect(page).toHaveURL(/\/werktage\/$/);
 });
+
+// Hochfrequenz/fristenkalender-functions#426: AddWorkingDays answers the next Werktag for -1.
+test("-1 gives the previous Werktag, also from a weekend", async ({ page }) => {
+  await page.goto("/werktage/?start=2025-03-03&tage=-1");
+  await expect(page.getByText("Ergebnis: Freitag, 28.02.2025")).toBeVisible();
+  await page.goto("/werktage/?start=2025-03-01&tage=-1");
+  await expect(page.getByText("Ergebnis: Freitag, 28.02.2025")).toBeVisible();
+});
+
+test("loading never rewrites the URL", async ({ page }) => {
+  const url = "/werktage/?tage=abc&start=2025-03-03&x=1";
+  await page.goto(url);
+  await expect(page.getByText("„abc“ ist keine gültige")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(url);
+});
+
+test("a late answer to an older input does not replace the newer result", async ({
+  page,
+}) => {
+  await page.route("**/api/AddWorkingDays/2025-03-03/3?**", async (route) => {
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.fulfill({ response });
+  });
+  await page.goto("/werktage/?start=2025-03-03&tage=3");
+  // The request for 3 is in flight (after the debounce); change the input.
+  await page.waitForTimeout(600);
+  await page.getByLabel("Anzahl Werktage").fill("5");
+  await expect(page.getByText("Ergebnis: Montag, 10.03.2025")).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.getByText("Ergebnis: Montag, 10.03.2025")).toBeVisible();
+  await expect(page.getByText("06.03.2025")).toHaveCount(0);
+});
+
+test("an API error shows the unavailable message", async ({ page }) => {
+  await page.route("**/api/AddWorkingDays/**", (route) =>
+    route.fulfill({ status: 500, body: "boom" }),
+  );
+  await page.goto("/werktage/?start=2025-03-03&tage=3");
+  await expect(
+    page.getByText("Die Berechnung ist gerade nicht erreichbar."),
+  ).toBeVisible();
+  await expect(page.getByText("Ergebnis:")).toHaveCount(0);
+});
+
+test("no message while a minus sign is typed", async ({ page }) => {
+  await page.goto("/werktage/?start=2025-03-03");
+  await page.getByLabel("Anzahl Werktage").pressSequentially("-");
+  await expect(page.getByText("ist keine gültige")).toHaveCount(0);
+});
+
+for (const width of [375, 768, 1280]) {
+  test(`the Werktage link on the calendar page is on screen at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.route("**/api/**", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "[]",
+      }),
+    );
+    await page.goto("/fristenkalender/");
+    const box = (await page
+      .getByRole("link", { name: "Werktage berechnen" })
+      .boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  });
+}
