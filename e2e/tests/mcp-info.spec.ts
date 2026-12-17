@@ -223,7 +223,7 @@ test.describe("/mcp-info/", () => {
     });
     await expect(panel).toContainText("~/.gemini/settings.json");
     await expect(panel).toContainText(
-      "Die Konfiguration verbindet Gemini CLI mit dem Produktivserver. Danach in Gemini CLI mit /mcp auth fristenkalender anmelden. Der Login muss innerhalb von 5 Minuten abgeschlossen sein. Zeigt Gemini CLI den Server als „Disabled“, zuerst dem Ordner vertrauen (/permissions).",
+      "Die Konfiguration verbindet Gemini CLI mit dem Produktivserver. Danach in Gemini CLI mit /mcp auth fristenkalender anmelden. Der Login muss innerhalb von 5 Minuten abgeschlossen sein. Zeigt Gemini CLI den Server als „Disabled“, kann das daran liegen, dass der aktuelle Ordner nicht als vertrauenswürdig gilt: Gemini CLI dann in einem vertrauenswürdigen Ordner starten. Mit /permissions nur Ordner freigeben, deren Inhalt und Konfiguration bekannt sind.",
     );
     await expect(panel.locator("a", { hasText: "Anleitung" })).toHaveAttribute(
       "href",
