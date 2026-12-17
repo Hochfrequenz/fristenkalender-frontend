@@ -159,6 +159,29 @@ test.describe("MCP control and panel", () => {
     await expect(control(page)).toHaveAttribute("aria-expanded", "false");
   });
 
+  test("Escape closes it when the focus is on body after a click on plain text in the panel", async ({
+    page,
+  }) => {
+    await open(page);
+    await control(page).click();
+    await panel(page).locator("p").first().click();
+    await expect(page.locator("body")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toBeHidden();
+    await expect(control(page)).toBeFocused();
+  });
+
+  test("a press outside on plain content closes it and returns the focus to the control", async ({
+    page,
+  }) => {
+    await open(page);
+    await control(page).click();
+    await expect(panel(page)).toBeVisible();
+    await page.mouse.click(300, 500);
+    await expect(panel(page)).toBeHidden();
+    await expect(control(page)).toBeFocused();
+  });
+
   test("a press outside closes it", async ({ page }) => {
     await open(page);
     await control(page).click();
