@@ -95,6 +95,11 @@
           ?.label || "alle"}
       </h2>
     </div>
+    <div class="px-24 py-12">
+      <a href="{base}/werktage/" class="text-black/70 underline">
+        Werktage berechnen
+      </a>
+    </div>
   </div>
   <div class="flex-1 min-h-0 px-24 pb-8">
     <CalendarTable {selectedYear} {selectedMonth} {selectedType} />

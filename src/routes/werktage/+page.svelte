@@ -1,0 +1,194 @@
+<script lang="ts">
+  import { onDestroy, onMount } from "svelte";
+
+  import { goto } from "$app/navigation";
+  import { base } from "$app/paths";
+  import { page } from "$app/stores";
+  import { AuthButton, IconSymbol, McpPanel } from "$lib/components";
+  import { API_BASE_URL } from "$lib/config/api";
+  import type { MonthValue } from "$lib/types/calendar-month";
+  import { formatResult, isValidStart, parseTage } from "$lib/werktage";
+
+  const DEBOUNCE_MS = 300;
+
+  const today = new Date();
+  const currentYear = today.getFullYear();
+  const currentMonth = (today.getMonth() + 1)
+    .toString()
+    .padStart(2, "0") as MonthValue;
+
+  // The raw texts, as typed or as found in the URL.
+  let startText = "";
+  let tageText = "";
+  // Nothing is validated, requested or written to the URL before onMount has read the URL.
+  let ready = false;
+
+  let result = "";
+  let unavailable = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let latestRequest = 0;
+
+  onMount(() => {
+    const params = $page.url.searchParams;
+    startText = (params.get("start") ?? "").trim();
+    tageText = (params.get("tage") ?? "").trim();
+    ready = true;
+  });
+
+  onDestroy(() => {
+    clearTimeout(timer);
+    latestRequest++;
+  });
+
+  $: startValid = isValidStart(startText);
+  $: tage = parseTage(tageText);
+  $: startError =
+    startText !== "" && !startValid
+      ? `„${startText}“ ist kein gültiges Startdatum (JJJJ-MM-TT).`
+      : "";
+  $: tageError =
+    tageText !== "" && tage === null
+      ? `„${tageText}“ ist keine gültige Anzahl Werktage (ganze Zahl von -999 bis 999, nicht 0).`
+      : "";
+  $: if (ready) schedule(startValid, startText, tage);
+
+  function schedule(valid: boolean, start: string, days: number | null) {
+    clearTimeout(timer);
+    // An answer to an older input must never be shown: invalidate all requests in flight.
+    latestRequest++;
+    result = "";
+    unavailable = false;
+    if (!valid || days === null) return;
+    timer = setTimeout(() => calculate(start, days), DEBOUNCE_MS);
+  }
+
+  async function calculate(start: string, days: number) {
+    const mine = ++latestRequest;
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/AddWorkingDays/${start}/${days}?end_date_type=inclusive`,
+      );
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const body = await response.json();
+      if (mine !== latestRequest) return;
+      result = formatResult(body.result_date);
+    } catch (error) {
+      if (mine !== latestRequest) return;
+      console.error(error);
+      unavailable = true;
+    }
+  }
+
+  function updateUrl() {
+    const params = new URLSearchParams();
+    if (startText !== "") params.set("start", startText);
+    if (tageText !== "") params.set("tage", tageText);
+    const query = params.toString();
+    goto(`${base}/werktage/${query ? `?${query}` : ""}`, {
+      replaceState: true,
+      keepFocus: true,
+      noScroll: true,
+    });
+  }
+
+  function onStartInput(event: Event) {
+    startText = (event.currentTarget as HTMLInputElement).value;
+    updateUrl();
+  }
+
+  function onTageInput(event: Event) {
+    tageText = (event.currentTarget as HTMLInputElement).value.trim();
+    updateUrl();
+  }
+</script>
+
+<svelte:head>
+  <title>Werktage berechnen</title>
+</svelte:head>
+
+<div class="flex flex-col min-h-full bg-fristenkalender_secondary relative">
+  <header
+    class="flex items-center justify-between gap-4 bg-fristenkalender_primary px-3 py-2 z-[60]"
+  >
+    <div class="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0">
+      <div class="flex-none pl-1 sm:pl-3">
+        <a href="{base}/" title="landingpage">
+          <IconSymbol size={23} />
+        </a>
+      </div>
+      <span class="text-lg sm:text-xl text-black/70">Werktage berechnen</span>
+      <a
+        href="{base}/fristenkalender/"
+        class="text-black/70 underline sm:ml-2 whitespace-nowrap"
+      >
+        Fristenkalender
+      </a>
+    </div>
+    <div class="flex-none sm:py-2 sm:pr-3">
+      <div class="flex items-center gap-4">
+        <McpPanel selectedMonth={currentMonth} selectedYear={currentYear} />
+        <AuthButton
+          background="bg-fristenkalender_secondary"
+          textColor="text-black/70"
+        />
+      </div>
+    </div>
+  </header>
+
+  <div class="flex-1">
+    <div
+      class="flex flex-col gap-4 md:gap-6 px-4 py-4 md:px-24 md:py-12 max-w-3xl"
+    >
+      <h1 class="text-2xl font-medium text-black/70">Werktage berechnen</h1>
+
+      <div class="grid grid-cols-2 gap-4 sm:flex">
+        <label class="flex flex-col gap-1 text-black/70">
+          Startdatum
+          <input
+            type="date"
+            class="rounded border border-black/30 bg-white px-2 py-1"
+            value={startValid ? startText : ""}
+            on:input={onStartInput}
+          />
+        </label>
+        <label class="flex flex-col gap-1 text-black/70">
+          Anzahl Werktage
+          <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            class="rounded border border-black/30 bg-white px-2 py-1"
+            value={tageText}
+            on:input={onTageInput}
+          />
+          <span class="text-sm text-black/60">negativ: Werktage davor</span>
+        </label>
+      </div>
+
+      <div aria-live="polite" class="flex flex-col gap-1">
+        {#if startError}<p class="text-red-700">{startError}</p>{/if}
+        {#if tageError}<p class="text-red-700">{tageError}</p>{/if}
+        {#if unavailable}
+          <p class="text-red-700">
+            Die Berechnung ist gerade nicht erreichbar.
+          </p>
+        {/if}
+        {#if result}
+          <p class="text-xl font-medium text-black/80">Ergebnis: {result}</p>
+        {/if}
+      </div>
+
+      <p class="text-black/70">
+        Der Starttag zählt nicht mit, der letzte Tag der Frist schon: 3 Werktage
+        ab Montag enden am Donnerstag. Werktage sind keine Samstage, Sonntage,
+        gesetzlichen Feiertage und weder der 24. noch der 31. Dezember.
+      </p>
+      <p class="text-black/70">
+        nWT-Fristen eines Monats: Startdatum ist der letzte Tag des Vormonats.
+        LWT und 3LWT werden vom Monatsende gezählt und lassen sich hier nicht
+        berechnen; sie stehen im
+        <a href="{base}/fristenkalender/" class="underline">Fristenkalender</a>.
+      </p>
+    </div>
+  </div>
+</div>
