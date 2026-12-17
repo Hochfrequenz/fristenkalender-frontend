@@ -61,13 +61,15 @@
             <a
               href="{base}/version/"
               class="hover:underline font-bold mx-1"
-              title="Frontend version">{frontendVersion}</a
+              title="Frontend version"
             >
+              {frontendVersion}
+            </a>
           {/if}
           {#if backendVersion}
-            <span class="text-black/50 mx-1" title="Backend version"
-              >(API: {backendVersion})</span
-            >
+            <span class="text-black/50 mx-1" title="Backend version">
+              (API: {backendVersion})
+            </span>
           {/if}
         {/if}
         - made with
@@ -77,8 +79,10 @@
           class="ml-1 mr-2 hover:underline font-bold"
           target="_blank"
           rel="noopener noreferrer"
-          href="https://hochfrequenz.de">Hochfrequenz</a
+          href="https://hochfrequenz.de"
         >
+          Hochfrequenz
+        </a>
         |
         <a
           class="font-bold ml-2 hover:underline"
@@ -86,18 +90,20 @@
           rel="noopener noreferrer"
           href="https://www.hochfrequenz.de/#fristenkalender"
         >
-          hier klicken,</a
-        >
+          hier klicken,
+        </a>
         <span class="ml-1 mr-2">
-          um unseren aktuellsten Fristenkalender als PDF anzufordern</span
-        >
+          um unseren aktuellsten Fristenkalender als PDF anzufordern
+        </span>
         |
         <a
           class="mx-2 hover:underline"
           target="_blank"
           rel="noopener noreferrer"
-          href="{API_BASE_URL}/docs">API</a
+          href="{API_BASE_URL}/docs"
         >
+          API
+        </a>
         |
         <a class="mx-2 hover:underline" href="{base}/mcp-info/">MCP</a>
         |
@@ -106,22 +112,27 @@
           target="_blank"
           rel="noopener noreferrer"
           href="https://github.com/Hochfrequenz/fristenkalender-frontend/"
-          >GitHub</a
         >
+          GitHub
+        </a>
         |
         <a
           class="mx-2 hover:underline"
           target="_blank"
           rel="noopener noreferrer"
-          href="https://www.hochfrequenz.de/datenschutz/">Datenschutz</a
+          href="https://www.hochfrequenz.de/datenschutz/"
         >
+          Datenschutz
+        </a>
         |
         <a
           class="mx-2 hover:underline"
           target="_blank"
           rel="noopener noreferrer"
-          href="https://www.hochfrequenz.de/impressum/">Impressum</a
+          href="https://www.hochfrequenz.de/impressum/"
         >
+          Impressum
+        </a>
       </p>
     </div>
   </div>
