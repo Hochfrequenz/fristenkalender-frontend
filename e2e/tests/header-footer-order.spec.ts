@@ -33,6 +33,32 @@ test("Abmelden is the last element of the calendar header", async ({
   for (const right of rights) {
     expect(right).toBeLessThanOrEqual(box.x + box.width + 1);
   }
+  // Nothing at all sits right of or after it, not even plain text such as a
+  // user name or a badge. Collapsed parts (the closed MCP popover) have no size.
+  const offenders = await logout.evaluate((button) => {
+    const header = button.closest("header")!;
+    const logoutRect = button.getBoundingClientRect();
+    return Array.from(header.querySelectorAll("*"))
+      .filter((el) => !el.contains(button) && !button.contains(el))
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return (
+          r.width > 0 &&
+          r.height > 0 &&
+          getComputedStyle(el).visibility !== "hidden"
+        );
+      })
+      .filter(
+        (el) =>
+          el.getBoundingClientRect().right > logoutRect.right + 0.5 ||
+          Boolean(
+            button.compareDocumentPosition(el) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+          ),
+      )
+      .map((el) => el.outerHTML.slice(0, 80));
+  });
+  expect(offenders).toEqual([]);
 });
 
 test("Impressum is the last link of the footer line", async ({ page }) => {
