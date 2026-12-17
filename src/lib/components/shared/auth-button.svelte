@@ -29,8 +29,8 @@
   {#if $isAuthenticated}
     <button
       on:click={logout}
-      aria-label="Ausloggen"
-      title="Ausloggen"
+      aria-label="Abmelden"
+      title="Abmelden"
       class="
         flex
         items-center
@@ -51,7 +51,7 @@
         ease-in-out
         hover:scale-105"
     >
-      <span class="hidden btnwords:inline">Ausloggen</span>
+      <span class="hidden btnwords:inline">Abmelden</span>
       <IconLogout />
     </button>
   {/if}
