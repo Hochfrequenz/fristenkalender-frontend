@@ -96,15 +96,10 @@
           class="mx-2 hover:underline"
           target="_blank"
           rel="noopener noreferrer"
-          href="https://www.hochfrequenz.de/datenschutz/">Datenschutz</a
+          href="{API_BASE_URL}/docs">API</a
         >
         |
-        <a
-          class="mx-2 hover:underline"
-          target="_blank"
-          rel="noopener noreferrer"
-          href="https://www.hochfrequenz.de/impressum/">Impressum</a
-        >
+        <a class="mx-2 hover:underline" href="{base}/mcp-info/">MCP</a>
         |
         <a
           class="mx-2 hover:underline"
@@ -114,13 +109,18 @@
           >GitHub</a
         >
         |
-        <a class="mx-2 hover:underline" href="{base}/mcp-info/">MCP</a>
+        <a
+          class="mx-2 hover:underline"
+          target="_blank"
+          rel="noopener noreferrer"
+          href="https://www.hochfrequenz.de/datenschutz/">Datenschutz</a
+        >
         |
         <a
           class="mx-2 hover:underline"
           target="_blank"
           rel="noopener noreferrer"
-          href="{API_BASE_URL}/docs">API</a
+          href="https://www.hochfrequenz.de/impressum/">Impressum</a
         >
       </p>
     </div>

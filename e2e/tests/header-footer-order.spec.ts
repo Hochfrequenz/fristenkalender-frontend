@@ -1,0 +1,50 @@
+import { expect, test } from "../fixtures/test-fixtures";
+
+// Uniform header and footer order across the Hochfrequenz apps.
+
+test("Abmelden is the last element of the calendar header", async ({
+  page,
+}) => {
+  // The calendar data is not what is tested here.
+  await page.route("**/api/**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
+  );
+  await page.goto("/fristenkalender/");
+  const header = page.locator("header");
+  const logout = header.getByRole("button", { name: "Abmelden" });
+  await expect(logout).toBeVisible();
+  await expect(logout).toHaveAttribute("title", "Abmelden");
+  // Nothing interactive follows it in DOM order, so the tab order matches.
+  const lastInteractive = header
+    .locator("a, button, select, input, [tabindex]")
+    .last();
+  await expect(lastInteractive).toHaveAttribute("aria-label", "Abmelden");
+  // And nothing sits to its right visually.
+  const box = (await logout.boundingBox())!;
+  const rights = await header
+    .locator("a, button, select, input")
+    .evaluateAll((els) =>
+      els
+        .map((e) => e.getBoundingClientRect())
+        .filter((r) => r.width > 0)
+        .map((r) => r.right),
+    );
+  expect(rights.length).toBeGreaterThan(3);
+  for (const right of rights) {
+    expect(right).toBeLessThanOrEqual(box.x + box.width + 1);
+  }
+});
+
+test("Impressum is the last link of the footer line", async ({ page }) => {
+  await page.goto("/");
+  const links = page.locator("footer p a");
+  await expect(links.last()).toHaveText("Impressum");
+  const texts = (await links.allTextContents()).map((t) => t.trim());
+  expect(texts.slice(-5)).toEqual([
+    "API",
+    "MCP",
+    "GitHub",
+    "Datenschutz",
+    "Impressum",
+  ]);
+});

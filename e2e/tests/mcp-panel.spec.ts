@@ -308,7 +308,7 @@ test.describe("MCP control and panel", () => {
         page.getByRole("button", { name: "Download Jahreskalender ICS" }),
       ).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Ausloggen" }),
+        page.getByRole("button", { name: "Abmelden" }),
       ).toBeVisible();
 
       await control(page).click();
