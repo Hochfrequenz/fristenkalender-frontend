@@ -125,11 +125,12 @@ test("Impressum is the last link of the footer line", async ({ page }) => {
   const links = page.locator("footer p a");
   await expect(links.last()).toHaveText("Impressum");
   const texts = (await links.allTextContents()).map((t) => t.trim());
-  expect(texts.slice(-5)).toEqual([
+  expect(texts.slice(-6)).toEqual([
     "API",
     "MCP",
     "GitHub",
     "Datenschutz",
+    "Reichweitenmessung",
     "Impressum",
   ]);
 });

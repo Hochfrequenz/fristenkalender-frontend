@@ -125,6 +125,10 @@
           Datenschutz
         </a>
         |
+        <a class="mx-2 hover:underline" href="{base}/reichweitenmessung/">
+          Reichweitenmessung
+        </a>
+        |
         <a
           class="mx-2 hover:underline"
           target="_blank"

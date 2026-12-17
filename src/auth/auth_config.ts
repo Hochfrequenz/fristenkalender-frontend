@@ -12,6 +12,9 @@ declare global {
       auth0Domain?: string;
       auth0ClientId?: string;
       apiUrl?: string;
+      // Umami website ID (APP_UMAMI_WEBSITE_ID). Runtime only, no build-time fallback:
+      // empty or missing means no reach measurement. Read in src/lib/analytics/umami.ts.
+      umamiWebsiteId?: string;
     };
   }
 }

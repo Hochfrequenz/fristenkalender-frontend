@@ -6,6 +6,7 @@
   import { goto } from "$app/navigation";
   import { base } from "$app/paths";
   import { page } from "$app/stores";
+  import { initUmami } from "$lib/analytics/umami";
   import { Footer } from "$lib/components";
   import auth from "$src/auth/authService";
   import { isAuthenticated } from "$src/store";
@@ -14,6 +15,8 @@
     `${base}/`,
     `${base}/version/`,
     `${base}/mcp-info/`,
+    // Opt-out page of the reach measurement: must be reachable without a login.
+    `${base}/reichweitenmessung/`,
     // Old path: kept so a logged-out visitor reaches the redirect to /mcp-info/.
     `${base}/mcp-integration/`,
   ];
@@ -31,6 +34,9 @@
   }
 
   onMount(async () => {
+    // No-op unless APP_UMAMI_WEBSITE_ID is set (see src/lib/analytics/umami.ts).
+    initUmami();
+
     let returnTo: string | undefined;
     try {
       await auth.createClient();
