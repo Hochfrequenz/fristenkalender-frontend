@@ -93,7 +93,7 @@ production, and why `npm run dev` and Cloudflare Pages previews keep working unc
 
 | File                           | Purpose                                                |
 | ------------------------------ | ------------------------------------------------------ |
-| `Dockerfile`                   | two-stage build: node 20 → nginx                       |
+| `Dockerfile`                   | two-stage build: node 22 → nginx                       |
 | `docker/nginx.conf`            | serving rules                                          |
 | `docker/entrypoint.sh`         | renders `/config.js` from the environment              |
 | `docker/security-headers.conf` | headers included into every location that sets its own |
