@@ -5,8 +5,9 @@
 //     from its own src, so no data-host-url is needed;
 //   - the website ID comes ONLY from the runtime configuration (window.__APP_CONFIG__,
 //     rendered by docker/entrypoint.sh from APP_UMAMI_WEBSITE_ID). There is deliberately no
-//     build-time fallback: an empty ID means the tracker is never loaded. That is the on/off
-//     switch — production gets the ID only after the data protection officer has signed off.
+//     build-time fallback: an empty ID means the tracker is never loaded and no Reichweitenmessung
+//     UI is shown (footer link, opt-out page). That is the on/off switch — production gets the ID
+//     only after the data protection officer has signed off.
 //
 // beforeSend strips what the data protection officer asked us not to transmit (screen size and
 // language) and reduces url/referrer to an allowlist of query parameters, so tokens from the

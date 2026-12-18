@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   beforeSend,
+  getUmamiWebsiteId,
   initUmami,
   UMAMI_SCRIPT_URL,
 } from "#lib/analytics/umami.ts";
@@ -14,6 +15,27 @@ afterEach(() => {
   trackerScripts().forEach((script) => script.remove());
   delete window.__APP_CONFIG__;
   delete window.umamiBeforeSend;
+});
+
+// getUmamiWebsiteId gates the tracker and all Reichweitenmessung UI (footer link, opt-out page).
+describe("getUmamiWebsiteId", () => {
+  it.each([
+    ["no runtime config", undefined],
+    ["no website ID", {}],
+    ["an empty website ID", { umamiWebsiteId: "" }],
+    ["a blank website ID", { umamiWebsiteId: "   " }],
+    ["a non-string website ID", { umamiWebsiteId: 42 as unknown as string }],
+  ])("is empty with %s", (_, config) => {
+    window.__APP_CONFIG__ = config;
+
+    expect(getUmamiWebsiteId()).toBe("");
+  });
+
+  it("returns the trimmed website ID", () => {
+    window.__APP_CONFIG__ = { umamiWebsiteId: "  website-id-123 " };
+
+    expect(getUmamiWebsiteId()).toBe("website-id-123");
+  });
 });
 
 describe("initUmami", () => {

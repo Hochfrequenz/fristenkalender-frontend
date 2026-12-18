@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
 
+  import { getUmamiWebsiteId } from "#lib/analytics/umami.ts";
   import { IconHeart, IconLogo } from "#lib/components/index.ts";
   import { API_BASE_URL } from "#lib/config/api.ts";
   import { asset, resolve } from "$app/paths";
@@ -20,8 +21,12 @@
   let currentYear = new Date().getFullYear();
   let frontendVersion: string | null = null;
   let backendVersion: string | null = null;
+  // The reach measurement and everything about it only exist with a website ID (runtime config).
+  let reachMeasurementConfigured = false;
 
   onMount(async () => {
+    reachMeasurementConfigured = getUmamiWebsiteId() !== "";
+
     // Fetch frontend version
     try {
       const response = await fetch(asset("version.json"));
@@ -124,10 +129,12 @@
         >
           Datenschutz
         </a>
-        |
-        <a class="mx-2 hover:underline" href={resolve("reichweitenmessung/")}>
-          Reichweitenmessung
-        </a>
+        {#if reachMeasurementConfigured}
+          |
+          <a class="mx-2 hover:underline" href={resolve("reichweitenmessung/")}>
+            Reichweitenmessung
+          </a>
+        {/if}
         |
         <a
           class="mx-2 hover:underline"

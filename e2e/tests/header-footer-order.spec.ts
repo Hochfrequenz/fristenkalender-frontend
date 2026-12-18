@@ -121,8 +121,19 @@ test("the logout button shows the word Abmelden on a wide screen", async ({
 });
 
 test("Impressum is the last link of the footer line", async ({ page }) => {
+  // With a website ID (what docker/entrypoint.sh renders into /config.js), the footer
+  // shows the Reichweitenmessung link.
+  await page.addInitScript(() => {
+    window.__APP_CONFIG__ = { umamiWebsiteId: "e2e-website-id" };
+  });
+  await page.route("https://analytics.hochfrequenz.app/**", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: "" }),
+  );
   await page.goto("/");
   const links = page.locator("footer p a");
+  await expect(
+    page.locator("footer a", { hasText: "Reichweitenmessung" }),
+  ).toBeVisible();
   await expect(links.last()).toHaveText("Impressum");
   const texts = (await links.allTextContents()).map((t) => t.trim());
   expect(texts.slice(-6)).toEqual([
@@ -131,6 +142,24 @@ test("Impressum is the last link of the footer line", async ({ page }) => {
     "GitHub",
     "Datenschutz",
     "Reichweitenmessung",
+    "Impressum",
+  ]);
+});
+
+test("without a website ID the footer line has no Reichweitenmessung link", async ({
+  page,
+}) => {
+  // static/config.js — the fallback served here — sets no umamiWebsiteId.
+  await page.goto("/");
+  const links = page.locator("footer p a");
+  await expect(links.last()).toHaveText("Impressum");
+  await expect(page.getByText("Loading...")).toHaveCount(0);
+  const texts = (await links.allTextContents()).map((t) => t.trim());
+  expect(texts.slice(-5)).toEqual([
+    "API",
+    "MCP",
+    "GitHub",
+    "Datenschutz",
     "Impressum",
   ]);
 });

@@ -17,6 +17,7 @@
     resolve("version/"),
     resolve("mcp-info/"),
     // Opt-out page of the reach measurement: must be reachable without a login.
+    // Without a website ID it redirects to the start page itself.
     resolve("reichweitenmessung/"),
     // Old path: kept so a logged-out visitor reaches the redirect to /mcp-info/.
     resolve("mcp-integration/"),
