@@ -91,6 +91,27 @@ production, and why `npm run dev` and Cloudflare Pages previews keep working unc
 > `APP_API_URL` matters just as much: without it the bundle falls back to the **production** API
 > (`https://fristenkalender-api.hochfrequenz.app`), so a stage container would quietly test against prod.
 
+#### 📈 Reichweitenmessung (Umami)
+
+The app can report page views to the self-hosted Umami at `https://analytics.hochfrequenz.app`
+(Jira HAPPS-10). It is **switched off unless `APP_UMAMI_WEBSITE_ID` is set** on the container:
+
+| Variable               | Effect                                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
+| `APP_UMAMI_WEBSITE_ID` | Umami website ID. Empty or unset: no tracker script, nothing logged, no Reichweitenmessung UI. |
+
+There is deliberately no build-time fallback (no `VITE_*` value), and `static/config.js` sets no ID,
+so `npm run dev` and previews never track. Set the ID in the hf-apps-collection stack only after the
+data protection officer has signed off — production in particular.
+
+What is sent is reduced in `src/lib/analytics/umami.ts`: screen size and language are removed, the
+hash is dropped and only the query parameters `jahr`, `monat` and `netzzugangsthemen` are kept
+(values that look like e-mail addresses or market location IDs are dropped, too). Visitors can opt
+out per browser at [`/reichweitenmessung/`](https://fristenkalender.hochfrequenz.app/reichweitenmessung/),
+linked in the footer. Both exist only while a website ID is set: without one the footer link is
+hidden and `/reichweitenmessung/` redirects to the start page. No SRI hash on the script tag: it is
+our own Umami and changes with every update.
+
 | File                           | Purpose                                                |
 | ------------------------------ | ------------------------------------------------------ |
 | `Dockerfile`                   | two-stage build: node 22 → nginx                       |

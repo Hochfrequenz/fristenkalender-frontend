@@ -34,9 +34,14 @@ cat > "$CONFIG_DIR/config.js" <<JS
 window.__APP_CONFIG__ = {
   auth0Domain: "$(esc "${APP_AUTH0_DOMAIN:-}")",
   auth0ClientId: "$(esc "${APP_AUTH0_CLIENT_ID:-}")",
-  apiUrl: "$(esc "${APP_API_URL:-}")"
+  apiUrl: "$(esc "${APP_API_URL:-}")",
+  umamiWebsiteId: "$(esc "${APP_UMAMI_WEBSITE_ID:-}")"
 };
 JS
+
+# APP_UMAMI_WEBSITE_ID is deliberately NOT in the warnings below: empty is a valid, intended
+# state. It is the switch for the Umami reach measurement — without it the tracker is never
+# loaded — and production only gets the ID once the data protection officer has signed off.
 
 # Warn for every value the container cannot fall back on. The image is built without
 # the build-time equivalents, so a missing value here is simply broken behaviour — and

@@ -4,4 +4,7 @@
 //
 // It deliberately sets nothing: with no runtime values present the app falls back to its
 // build-time configuration, which is exactly what preview builds should use.
+//
+// In particular it sets no umamiWebsiteId: the reach measurement has no build-time fallback,
+// so `vite dev` and previews never load the Umami tracker and show no Reichweitenmessung UI.
 window.__APP_CONFIG__ = window.__APP_CONFIG__ || {};
