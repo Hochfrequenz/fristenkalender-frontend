@@ -40,8 +40,9 @@ const MAX_VALUE_LENGTH = 100;
  * Checked on the NORMALISED value (see normaliseValue), without \b: a word boundary does not
  * fall between a letter and a digit, so "malo51238696781" would slip through.
  */
+// No lookbehind `(?<!…)`: a SyntaxError in Safari before 16.4 that would break the whole bundle.
 const SENSITIVE_VALUE_PATTERNS: readonly RegExp[] = [
-  /(?<!\d)\d{11}(?!\d)/, // MaLo-ID
+  /(?:^|\D)\d{11}(?!\d)/, // MaLo-ID
   /DE[0-9A-Z]{31}/i, // Zählpunktbezeichnung / MeLo-ID
   // Any run of 10+ digits: catches split-up IDs ("512 386 967 81") and the 10-digit tail of
   // NeLo/TR/SR-IDs, which this app does not know but which must not leak either.
