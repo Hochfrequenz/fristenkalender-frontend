@@ -68,8 +68,13 @@ export type UmamiPayload = {
 };
 
 function isAllowedValue(value: string): boolean {
-  if (value.length > MAX_VALUE_LENGTH || value.includes("@")) {
-    // An "@" in the raw value is enough to treat it as an e-mail address.
+  if (
+    value.length > MAX_VALUE_LENGTH ||
+    value.includes("@") ||
+    /%[0-9a-f]{2}/i.test(value)
+  ) {
+    // An "@" in the raw value is enough to treat it as an e-mail address. A value that is
+    // still percent-encoded after decoding (e.g. "%2540") could hide one: fail closed.
     return false;
   }
   const normalised = normaliseValue(value);

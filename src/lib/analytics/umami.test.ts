@@ -71,6 +71,8 @@ describe("sanitizeUrl", () => {
     ["a MeLo-ID glued to letters", "meloDE0001234567890123456789012345678"],
     ["ten digits in a row", "1234567890"],
     ["a NeLo-ID", "E1234567890"],
+    ["a double-encoded e-mail address", "max%40example.com"],
+    ["a double-encoded MaLo-ID", "%35%31%32%33%38%36%39%36%37%38%31"],
   ])("drops an allowlisted parameter holding %s", (_, value) => {
     expect(
       sanitizeUrl(
