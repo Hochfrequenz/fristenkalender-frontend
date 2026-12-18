@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
 
-  import { IconLogout } from "$lib/components";
-  import auth from "$src/auth/authService";
-  import { isAuthenticated } from "$src/store";
+  import { IconLogout } from "#lib/components/index.ts";
+  import auth from "#src/auth/authService.ts";
+  import { isAuthenticated } from "#src/store.ts";
 
   export let background = "bg-white";
   export let textColor = "text-black/70";

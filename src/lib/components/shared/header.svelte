@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { base } from "$app/paths";
   import {
     AuthButton,
     CalendarMonthSelect,
@@ -8,8 +7,9 @@
     DownloadButton,
     IconSymbol,
     McpPanel,
-  } from "$lib/components";
-  import type { MonthValue } from "$lib/types/calendar-month";
+  } from "#lib/components/index.ts";
+  import type { MonthValue } from "#lib/types/calendar-month.ts";
+  import { resolve } from "$app/paths";
 
   export let background = "bg-fristenkalender_primary";
   export let selectedYear: number;
@@ -22,7 +22,7 @@
 >
   <div class="flex items-center gap-3 flex-grow min-w-[42rem]">
     <div class="flex-none pl-3">
-      <a href="{base}/" title="landingpage">
+      <a href={resolve("/")} title="landingpage">
         <IconSymbol size={23} />
       </a>
     </div>

@@ -28,6 +28,4 @@ jobs:
       - name: Install modules
         run: npm ci
       - name: Build frontend
-        env:
-          BASE_PATH: "/${{ github.event.repository.name }}"
         run: npm run build

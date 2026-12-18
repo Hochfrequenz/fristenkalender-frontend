@@ -1,5 +1,5 @@
-import { months } from "$lib/config/months";
-import type { MonthValue } from "$lib/types/calendar-month";
+import { months } from "#lib/config/months.ts";
+import type { MonthValue } from "#lib/types/calendar-month.ts";
 
 // The one question the MCP panel offers to copy. It is answered by the server's
 // `add_working_days` tool. The month and year are the ones selected in the header.

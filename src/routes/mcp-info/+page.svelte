@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { base } from "$app/paths";
-  import { CodeBlock, CopyButton, Tabs } from "$lib/components";
+  import { CodeBlock, CopyButton, Tabs } from "#lib/components/index.ts";
   import {
     CURSOR_CLIENT_ID,
     GEMINI_CLIENT_ID,
     GEMINI_REDIRECT_URI,
     MCP_FAMILY,
     OWN_SLUG,
-  } from "$lib/config/mcp-family";
-  import { MCP_EXAMPLE_QUESTIONS } from "$lib/config/mcp-questions";
+  } from "#lib/config/mcp-family.ts";
+  import { MCP_EXAMPLE_QUESTIONS } from "#lib/config/mcp-questions.ts";
+  import { resolve } from "$app/paths";
 
   const own = MCP_FAMILY.find((entry) => entry.slug === OWN_SLUG)!;
 
@@ -393,7 +393,7 @@
         class="mt-6 pt-5 border-t-2 border-dashed border-fristenkalender_tone"
       >
         <a
-          href="{base}/"
+          href={resolve("/")}
           class="text-black/70 hover:underline inline-flex items-center gap-1"
         >
           ← Zurück zur Startseite

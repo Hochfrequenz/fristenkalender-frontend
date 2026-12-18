@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
 
-  import { IconDownload, IconSpinner } from "$lib/components";
-  import { downloadCalendar } from "$lib/services/download-ics";
+  import { IconDownload, IconSpinner } from "#lib/components/index.ts";
+  import { downloadCalendar } from "#lib/services/download-ics.ts";
 
   export let background = "bg-fristenkalender_secondary";
   export let textColor = "text-black";
