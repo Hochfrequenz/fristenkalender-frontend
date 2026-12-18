@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest";
 
-import { beforeSend, initUmami, UMAMI_SCRIPT_URL } from "$lib/analytics/umami";
+import {
+  beforeSend,
+  initUmami,
+  UMAMI_SCRIPT_URL,
+} from "#lib/analytics/umami.ts";
 
 const trackerScripts = () =>
   document.querySelectorAll(`script[src="${UMAMI_SCRIPT_URL}"]`);

@@ -5,7 +5,7 @@
     getUmamiWebsiteId,
     isOptedOut,
     setOptedOut,
-  } from "$lib/analytics/umami";
+  } from "#lib/analytics/umami.ts";
 
   const link = "text-[#1f5f55] font-medium underline hover:no-underline";
   const h2 =

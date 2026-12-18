@@ -5,10 +5,10 @@ updates:
     schedule:
       interval: "weekly"
     ignore:
-      # 12.0.2+ needs undici 8 / Node >= 22.19; CI and Docker run Node 20 (engine-strict).
-      # Drop this once the repo moves to Node 22+.
-      - dependency-name: "testcontainers"
-        versions: [">=12.0.2"]
+      # @types/node follows the Node runtime (22 in CI, Docker and engines); bump the major
+      # together with the runtime, not on its own.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "build(deps): "
     reviewers:

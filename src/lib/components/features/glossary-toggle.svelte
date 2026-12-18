@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { base } from "$app/paths";
+  import { asset } from "$app/paths";
 
   let isOpen = false;
 
@@ -99,7 +99,7 @@
         {#if isOpen}
           <!-- toggle off -->
           <img
-            src="{base}/companystylesheet/icons/glossar_links.svg"
+            src={asset("companystylesheet/icons/glossar_links.svg")}
             width="28"
             height="28"
             alt="Close glossary"
@@ -108,7 +108,7 @@
         {:else}
           <!-- toggle on -->
           <img
-            src="{base}/companystylesheet/icons/glossar_rechts.svg"
+            src={asset("companystylesheet/icons/glossar_rechts.svg")}
             width="28"
             height="28"
             alt="Open glossary"

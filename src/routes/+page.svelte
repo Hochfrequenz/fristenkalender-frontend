@@ -1,15 +1,15 @@
 <script lang="ts">
-  import "$src/app.scss";
+  import "#src/app.scss";
 
+  import { IconLogin } from "#lib/components/index.ts";
+  import auth from "#src/auth/authService.ts";
+  import { isAuthenticated } from "#src/store.ts";
   import { goto } from "$app/navigation";
-  import { base } from "$app/paths";
-  import { IconLogin } from "$lib/components";
-  import auth from "$src/auth/authService";
-  import { isAuthenticated } from "$src/store";
+  import { resolve } from "$app/paths";
 
   async function checkAuthentication() {
     if ($isAuthenticated) {
-      goto(`${base}/fristenkalender`);
+      goto(resolve("fristenkalender/"));
     } else {
       await auth.loginWithRedirect();
     }

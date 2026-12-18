@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
 
-  import { base } from "$app/paths";
-  import { IconHeart, IconLogo } from "$lib/components";
-  import { API_BASE_URL } from "$lib/config/api";
+  import { IconHeart, IconLogo } from "#lib/components/index.ts";
+  import { API_BASE_URL } from "#lib/config/api.ts";
+  import { asset, resolve } from "$app/paths";
 
   export let background = "bg-fristenkalender_secondary";
 
@@ -24,7 +24,7 @@
   onMount(async () => {
     // Fetch frontend version
     try {
-      const response = await fetch(`${base}/version.json`);
+      const response = await fetch(asset("version.json"));
       const data: FrontendVersionInfo = await response.json();
       frontendVersion = data.version_tag;
     } catch {
@@ -59,7 +59,7 @@
           -
           {#if frontendVersion}
             <a
-              href="{base}/version/"
+              href={resolve("version/")}
               class="hover:underline font-bold mx-1"
               title="Frontend version"
             >
@@ -105,7 +105,7 @@
           API
         </a>
         |
-        <a class="mx-2 hover:underline" href="{base}/mcp-info/">MCP</a>
+        <a class="mx-2 hover:underline" href={resolve("mcp-info/")}>MCP</a>
         |
         <a
           class="mx-2 hover:underline"
@@ -125,7 +125,7 @@
           Datenschutz
         </a>
         |
-        <a class="mx-2 hover:underline" href="{base}/reichweitenmessung/">
+        <a class="mx-2 hover:underline" href={resolve("reichweitenmessung/")}>
           Reichweitenmessung
         </a>
         |

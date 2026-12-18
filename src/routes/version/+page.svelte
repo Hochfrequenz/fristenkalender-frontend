@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
 
-  import { base } from "$app/paths";
+  import { asset } from "$app/paths";
 
   type VersionInfo = {
     build_date: string;
@@ -13,7 +13,7 @@
   let versionData: VersionInfo | null = null;
 
   onMount(async () => {
-    const response = await fetch(`${base}/version.json`); // local development: static/version.json & stage/prod: build/version.json
+    const response = await fetch(asset("version.json")); // local development: static/version.json & stage/prod: build/version.json
     versionData = await response.json();
   });
 </script>

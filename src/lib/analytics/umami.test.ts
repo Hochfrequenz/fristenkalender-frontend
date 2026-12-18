@@ -7,7 +7,7 @@ import {
   sanitizeUrl,
   setOptedOut,
   UMAMI_OPT_OUT_KEY,
-} from "$lib/analytics/umami";
+} from "#lib/analytics/umami.ts";
 
 describe("sanitizeUrl", () => {
   it("keeps allowlisted parameters of a relative url", () => {

@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { IconSpinner } from "$lib/components";
-  import { API_BASE_URL } from "$lib/config/api";
-  import type { CalendarApiEntry } from "$lib/types/calendar-api-response";
-  import type { CalendarEntry } from "$lib/types/calendar-entry";
-  import type { MonthValue } from "$lib/types/calendar-month";
-  import type { TypeValue } from "$lib/types/calendar-type";
+  import { IconSpinner } from "#lib/components/index.ts";
+  import { API_BASE_URL } from "#lib/config/api.ts";
+  import type { CalendarApiEntry } from "#lib/types/calendar-api-response.ts";
+  import type { CalendarEntry } from "#lib/types/calendar-entry.ts";
+  import type { MonthValue } from "#lib/types/calendar-month.ts";
+  import type { TypeValue } from "#lib/types/calendar-type.ts";
 
   export let selectedYear: number;
   export let selectedMonth: MonthValue;
