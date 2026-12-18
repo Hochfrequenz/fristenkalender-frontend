@@ -24,8 +24,10 @@
   let isLoading = true;
 
   // `$app/state` is rune-based, which the legacy `$:` block below does not track; as a store, the
-  // guard re-runs on every navigation like it did with the `$app/stores` page store.
-  const currentPath = toStore(() => page.url.pathname);
+  // guard re-runs on every navigation like it did with the `$app/stores` page store. Track the URL
+  // object, not its pathname: kit assigns a new URL on every navigation, while a pathname store would
+  // stay silent on query-only navigations (e.g. the calendar's own goto on mount cancelling the redirect).
+  const currentUrl = toStore(() => page.url);
 
   function sendToLandingPage() {
     const { pathname, search, hash } = window.location;
@@ -75,7 +77,7 @@
   });
 
   $: {
-    const isExposedEndpoint = exposedEndpoints.includes($currentPath);
+    const isExposedEndpoint = exposedEndpoints.includes($currentUrl.pathname);
     if (!$isAuthenticated && !isLoading && !isExposedEndpoint) {
       sendToLandingPage();
     }
