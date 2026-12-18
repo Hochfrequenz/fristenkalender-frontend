@@ -42,6 +42,13 @@ JS
 # APP_UMAMI_WEBSITE_ID is deliberately NOT in the warnings below: empty is a valid, intended
 # state. It is the switch for the Umami reach measurement — without it the tracker is never
 # loaded — and production only gets the ID once the data protection officer has signed off.
+# A value that is set but not a UUID, however, is a mistake: the app ignores it
+# (src/lib/analytics/umami.ts), so measurement would stay off without anyone noticing.
+umami_id=$(printf '%s' "${APP_UMAMI_WEBSITE_ID:-}" | tr -d '\n\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+if [ -n "$umami_id" ] &&
+  ! printf '%s' "$umami_id" | grep -Eqi '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'; then
+  echo "entrypoint: WARNING - APP_UMAMI_WEBSITE_ID is set but not a UUID; the Umami reach measurement stays off" >&2
+fi
 
 # Warn for every value the container cannot fall back on. The image is built without
 # the build-time equivalents, so a missing value here is simply broken behaviour — and
