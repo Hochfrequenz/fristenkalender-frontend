@@ -11,7 +11,9 @@ const footerLink = (page: Page) =>
 async function configureWebsiteId(page: Page) {
   // static/config.js — the fallback served here — keeps an existing __APP_CONFIG__.
   await page.addInitScript(() => {
-    window.__APP_CONFIG__ = { umamiWebsiteId: "e2e-website-id" };
+    window.__APP_CONFIG__ = {
+      umamiWebsiteId: "00000000-0000-4000-8000-000000000000",
+    };
   });
 }
 
@@ -83,7 +85,7 @@ test.describe("with a website ID", () => {
     await expect(trackerScript(page)).toHaveCount(1);
     await expect(trackerScript(page)).toHaveAttribute(
       "data-website-id",
-      "e2e-website-id",
+      "00000000-0000-4000-8000-000000000000",
     );
     await expect(trackerScript(page)).toHaveAttribute(
       "data-before-send",
@@ -92,6 +94,42 @@ test.describe("with a website ID", () => {
     expect(
       await page.evaluate(() => typeof window.umamiBeforeSend === "function"),
     ).toBe(true);
+  });
+  test("hook in the built bundle keeps known pages and hides unknown ones", async ({
+    page,
+  }) => {
+    await page.goto("/fristenkalender/?monat=januar");
+    await expect(trackerScript(page)).toHaveCount(1);
+
+    const result = await page.evaluate(() => {
+      const send = window.umamiBeforeSend!;
+      const origin = window.location.origin;
+      return [
+        send("event", {
+          url: `${origin}/werktage/?jahr=2026&code=x`,
+          referrer: "https://www.google.com/search?q=x",
+        }),
+        send("event", { url: `${origin}/kunde/51238696781/` }),
+      ];
+    });
+
+    expect(result[0]).toMatchObject({
+      url: expect.stringMatching(/\/werktage\/\?jahr=2026$/),
+      referrer: "https://www.google.com",
+    });
+    expect(result[1]).toMatchObject({
+      url: expect.stringMatching(/:\d+\/404\/$/),
+    });
+  });
+
+  test("tracker is not loaded after opting out", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("umami.disabled", "1");
+    });
+    await page.goto("/fristenkalender/?monat=januar");
+    await waitForBoot(page);
+
+    await expect(trackerScript(page)).toHaveCount(0);
   });
 });
 

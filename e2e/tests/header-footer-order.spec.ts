@@ -124,7 +124,9 @@ test("Impressum is the last link of the footer line", async ({ page }) => {
   // With a website ID (what docker/entrypoint.sh renders into /config.js), the footer
   // shows the Reichweitenmessung link.
   await page.addInitScript(() => {
-    window.__APP_CONFIG__ = { umamiWebsiteId: "e2e-website-id" };
+    window.__APP_CONFIG__ = {
+      umamiWebsiteId: "00000000-0000-4000-8000-000000000000",
+    };
   });
   await page.route("https://analytics.hochfrequenz.app/**", (route) =>
     route.fulfill({ contentType: "application/javascript", body: "" }),
