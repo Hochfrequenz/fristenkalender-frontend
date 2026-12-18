@@ -16,15 +16,16 @@
   // null until mounted, and when the browser blocks localStorage (e.g. strict privacy modes).
   let optedOut: boolean | null = null;
   let storageUnavailable = false;
-  // Without a website ID there is no measurement, so the page has nothing to say: it stays
+  // Without a valid website ID there is no measurement, so the page has nothing to say: it stays
   // empty and sends the visitor to the start page. False until checked, so nothing flashes.
   let measurementConfigured = false;
   let doNotTrack = false;
 
   onMount(() => {
     if (getUmamiWebsiteId() === "") {
-      // replaceState: the back button must not land on this redirect again.
-      goto(resolve("/"), { replaceState: true });
+      // replace: the redirect replaces this history entry, so the back button does not land
+      // on it again.
+      goto(resolve("/"), { replace: true });
       return;
     }
     measurementConfigured = true;

@@ -3,9 +3,12 @@
 
   import CalendarTable from "#lib/components/features/calendar-table.svelte";
   import { GlossaryToggle, Header } from "#lib/components/index.ts";
-  import type { MonthValue } from "#lib/types/calendar-month.ts";
-  import type { TypeValue } from "#lib/types/calendar-type.ts";
-  import { typeNames } from "#lib/types/calendar-type.ts";
+  import { monthNameMap, type MonthValue } from "#lib/types/calendar-month.ts";
+  import {
+    typeNameMap,
+    typeNames,
+    type TypeValue,
+  } from "#lib/types/calendar-type.ts";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -17,31 +20,9 @@
     .padStart(2, "0") as MonthValue;
   let selectedType: TypeValue = "ALL";
 
-  const monthNameMap: Record<MonthValue, string> = {
-    "01": "januar",
-    "02": "februar",
-    "03": "märz",
-    "04": "april",
-    "05": "mai",
-    "06": "juni",
-    "07": "juli",
-    "08": "august",
-    "09": "september",
-    "10": "oktober",
-    "11": "november",
-    "12": "dezember",
-  };
-
   const reverseMonthNameMap: Record<string, MonthValue> = Object.fromEntries(
     Object.entries(monthNameMap).map(([k, v]) => [v, k as MonthValue]),
   );
-
-  const typeNameMap: Record<TypeValue, string> = {
-    ALL: "alle",
-    GELI: "geli-gas",
-    KOV: "kov",
-    MABIS: "mabis",
-  };
 
   const reverseTypeNameMap: Record<string, TypeValue> = Object.fromEntries(
     Object.entries(typeNameMap).map(([k, v]) => [v, k as TypeValue]),

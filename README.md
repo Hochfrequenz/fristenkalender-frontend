@@ -96,19 +96,25 @@ production, and why `npm run dev` and Cloudflare Pages previews keep working unc
 The app can report page views to the self-hosted Umami at `https://analytics.hochfrequenz.app`
 (Jira HAPPS-10). It is **switched off unless `APP_UMAMI_WEBSITE_ID` is set** on the container:
 
-| Variable               | Effect                                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------------------------- |
-| `APP_UMAMI_WEBSITE_ID` | Umami website ID. Empty or unset: no tracker script, nothing logged, no Reichweitenmessung UI. |
+| Variable               | Effect                                                                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_UMAMI_WEBSITE_ID` | Umami website ID, a UUID. Empty, unset or not a UUID: no tracker script, no Reichweitenmessung UI (the entrypoint warns if it is set but no UUID). |
 
 There is deliberately no build-time fallback (no `VITE_*` value), and `static/config.js` sets no ID,
 so `npm run dev` and previews never track. Set the ID in the hf-apps-collection stack only after the
 data protection officer has signed off — production in particular.
 
-What is sent is reduced in `src/lib/analytics/umami.ts`: screen size and language are removed, the
-hash is dropped and only the query parameters `jahr`, `monat` and `netzzugangsthemen` are kept
-(values that look like e-mail addresses or market location IDs are dropped, too). Visitors can opt
-out per browser at [`/reichweitenmessung/`](https://fristenkalender.hochfrequenz.app/reichweitenmessung/),
-linked in the footer. Both exist only while a website ID is set: without one the footer link is
+What is sent is reduced in `src/lib/analytics/umami.ts`: screen size and language are removed and the
+hash is dropped. The url keeps only the app's known pages (any other path is sent as `/404/`) and
+only the query parameters `jahr` (2000–2100), `monat` (the twelve month names) and
+`netzzugangsthemen` (`alle`, `geli-gas`, `kov`, `mabis`) with values the calendar itself uses; the
+lists are shared with `src/routes/fristenkalender/+page.svelte` via `src/lib/types/`. Values that look
+like e-mail addresses or market location IDs are dropped, too, after NFKC normalisation. An external
+referrer is cut to its origin, and duplicate pageviews (including the default query the calendar
+writes right after opening) are not sent. The tracker is not loaded at all when the browser sends
+Do Not Track or has opted out. Visitors can opt out
+per browser at [`/reichweitenmessung/`](https://fristenkalender.hochfrequenz.app/reichweitenmessung/),
+linked in the footer. Both exist only while a valid website ID is set: without one the footer link is
 hidden and `/reichweitenmessung/` redirects to the start page. No SRI hash on the script tag: it is
 our own Umami and changes with every update.
 
