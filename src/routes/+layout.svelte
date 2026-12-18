@@ -1,33 +1,38 @@
 <script lang="ts">
-  import "$src/app.scss";
+  import "#src/app.scss";
 
   import { onMount } from "svelte";
+  import { toStore } from "svelte/store";
 
+  import { Footer } from "#lib/components/index.ts";
+  import auth from "#src/auth/authService.ts";
+  import { isAuthenticated } from "#src/store.ts";
   import { goto } from "$app/navigation";
-  import { base } from "$app/paths";
-  import { page } from "$app/stores";
-  import { Footer } from "$lib/components";
-  import auth from "$src/auth/authService";
-  import { isAuthenticated } from "$src/store";
+  import { resolve } from "$app/paths";
+  import { page } from "$app/state";
 
-  const exposedEndpoints = [
-    `${base}/`,
-    `${base}/version/`,
-    `${base}/mcp-info/`,
+  const exposedEndpoints: string[] = [
+    resolve("/"),
+    resolve("version/"),
+    resolve("mcp-info/"),
     // Old path: kept so a logged-out visitor reaches the redirect to /mcp-info/.
-    `${base}/mcp-integration/`,
+    resolve("mcp-integration/"),
   ];
 
   // Until the session is known, $isAuthenticated is false for everyone: without this gate the
   // guard below sends logged-in users to the landing page and drops their deep link.
   let isLoading = true;
 
+  // `$app/state` is rune-based, which the legacy `$:` block below does not track; as a store, the
+  // guard re-runs on every navigation like it did with the `$app/stores` page store.
+  const currentPath = toStore(() => page.url.pathname);
+
   function sendToLandingPage() {
     const { pathname, search, hash } = window.location;
-    if (pathname !== `${base}/`) {
+    if (pathname !== resolve("/")) {
       auth.rememberReturnTo(pathname + search + hash);
     }
-    goto(`${base}/`);
+    goto(resolve("/"));
   }
 
   onMount(async () => {
@@ -57,11 +62,12 @@
     }
 
     if (returnTo && $isAuthenticated) {
-      await goto(returnTo, { replaceState: true });
+      // SvelteKit 3 rejects goto() to a path without a route; stay on the current page then.
+      await goto(returnTo, { replace: true }).catch(console.error);
     }
 
     isAuthenticated.subscribe((value: boolean) => {
-      const isExposedEndpoint = exposedEndpoints.includes($page.url.pathname);
+      const isExposedEndpoint = exposedEndpoints.includes(page.url.pathname);
       if (!value && !isLoading && !isExposedEndpoint) {
         sendToLandingPage();
       }
@@ -69,7 +75,7 @@
   });
 
   $: {
-    const isExposedEndpoint = exposedEndpoints.includes($page.url.pathname);
+    const isExposedEndpoint = exposedEndpoints.includes($currentPath);
     if (!$isAuthenticated && !isLoading && !isExposedEndpoint) {
       sendToLandingPage();
     }

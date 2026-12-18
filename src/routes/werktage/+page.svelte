@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
 
+  import { AuthButton, IconSymbol, McpPanel } from "#lib/components/index.ts";
+  import { API_BASE_URL } from "#lib/config/api.ts";
+  import type { MonthValue } from "#lib/types/calendar-month.ts";
+  import { formatResult, isValidStart, parseTage } from "#lib/werktage.ts";
   import { afterNavigate, goto } from "$app/navigation";
-  import { base } from "$app/paths";
-  import { page } from "$app/stores";
-  import { AuthButton, IconSymbol, McpPanel } from "$lib/components";
-  import { API_BASE_URL } from "$lib/config/api";
-  import type { MonthValue } from "$lib/types/calendar-month";
-  import { formatResult, isValidStart, parseTage } from "$lib/werktage";
+  import { resolve } from "$app/paths";
+  import { page } from "$app/state";
 
   const DEBOUNCE_MS = 300;
 
@@ -33,7 +33,7 @@
   let typing = false;
 
   function readUrl() {
-    const params = $page.url.searchParams;
+    const params = page.url.searchParams;
     startText = (params.get("start") ?? "").trim();
     tageText = (params.get("tage") ?? "").trim();
     typing = false;
@@ -109,10 +109,9 @@
     if (startText !== "") params.set("start", startText);
     if (tageText !== "") params.set("tage", tageText);
     const query = params.toString();
-    goto(`${base}/werktage/${query ? `?${query}` : ""}`, {
-      replaceState: true,
-      keepFocus: true,
-      noScroll: true,
+    goto(query ? resolve(`werktage/?${query}`) : resolve("werktage/"), {
+      replace: true,
+      reset: false,
     });
   }
 
@@ -138,13 +137,13 @@
   >
     <div class="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0">
       <div class="flex-none pl-1 sm:pl-3">
-        <a href="{base}/" title="landingpage">
+        <a href={resolve("/")} title="landingpage">
           <IconSymbol size={23} />
         </a>
       </div>
       <span class="text-lg sm:text-xl text-black/70">Werktage berechnen</span>
       <a
-        href="{base}/fristenkalender/"
+        href={resolve("fristenkalender/")}
         class="text-black/70 underline sm:ml-2 whitespace-nowrap"
       >
         Fristenkalender
@@ -227,7 +226,9 @@
         nWT-Fristen eines Monats: Startdatum ist der letzte Tag des Vormonats.
         LWT und 3LWT werden vom Monatsende gezählt und lassen sich hier nicht
         berechnen; sie stehen im
-        <a href="{base}/fristenkalender/" class="underline">Fristenkalender</a>.
+        <a href={resolve("fristenkalender/")} class="underline">
+          Fristenkalender
+        </a>.
       </p>
     </div>
   </div>

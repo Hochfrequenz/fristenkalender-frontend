@@ -1,5 +1,5 @@
 <script>
-  import { base } from "$app/paths";
+  import { asset } from "$app/paths";
 
   export let size = 24;
 </script>
@@ -10,6 +10,6 @@
   style:height="{size}px"
   width={size}
   height={size}
-  src="{base}/icon.svg"
+  src={asset("icon.svg")}
   alt="Hochfrequenz-Icon"
 />

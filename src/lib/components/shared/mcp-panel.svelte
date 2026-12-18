@@ -1,10 +1,10 @@
 <script lang="ts">
+  import { CopyButton } from "#lib/components/index.ts";
+  import { MCP_FAMILY, OWN_SLUG } from "#lib/config/mcp-family.ts";
+  import { mcpQuestionForMonth } from "#lib/config/mcp-questions.ts";
+  import type { MonthValue } from "#lib/types/calendar-month.ts";
   import { beforeNavigate } from "$app/navigation";
-  import { base } from "$app/paths";
-  import { CopyButton } from "$lib/components";
-  import { MCP_FAMILY, OWN_SLUG } from "$lib/config/mcp-family";
-  import { mcpQuestionForMonth } from "$lib/config/mcp-questions";
-  import type { MonthValue } from "$lib/types/calendar-month";
+  import { asset, resolve } from "$app/paths";
 
   export let selectedMonth: MonthValue;
   export let selectedYear: number;
@@ -93,7 +93,7 @@
       transition-all duration-300 ease-in-out hover:scale-105"
   >
     <img
-      src="{base}/icons/ai.svg"
+      src={asset("icons/ai.svg")}
       alt=""
       width="18"
       height="18"
@@ -143,7 +143,7 @@
           </span>{/each}
       </p>
       <a
-        href="{base}/mcp-info/"
+        href={resolve("mcp-info/")}
         target="_blank"
         rel="noopener noreferrer"
         class="flex-none self-end font-medium {link}"

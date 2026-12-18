@@ -1,7 +1,7 @@
 <script lang="ts">
-  import "$src/app.scss";
+  import "#src/app.scss";
 
-  import { FooterTools } from "$lib/components";
+  import { FooterTools } from "#lib/components/index.ts";
 </script>
 
 <!-- Unlike the calendar, this page has no table that fills the screen: on a small screen page

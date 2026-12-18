@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { months } from "$lib/config/months";
-  import type { MonthValue } from "$lib/types/calendar-month";
+  import { months } from "#lib/config/months.ts";
+  import type { MonthValue } from "#lib/types/calendar-month.ts";
 
   export let selectedMonth: MonthValue = (new Date().getMonth() + 1)
     .toString()
