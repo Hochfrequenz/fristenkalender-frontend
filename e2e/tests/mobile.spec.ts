@@ -692,10 +692,16 @@ for (const viewport of PHONES) {
       await expectTappable(button);
     };
     await expectBoth();
-    await swipe(page, viewport.height * 0.6, viewport.height * 0.4);
-    await expect.poll(() => scrolled(page)).toBeGreaterThan(0);
-    await expectBoth();
-    await swipeToEnd(page);
+    // With the stacked footer the page may fit a tall phone: then there is nothing to swipe.
+    // The short one must still scroll, or this test proves nothing.
+    const fits = (await leftToScroll(page)) < 1;
+    if (viewport.height <= 640) expect(fits).toBe(false);
+    if (!fits) {
+      await swipe(page, viewport.height * 0.6, viewport.height * 0.4);
+      await expect.poll(() => scrolled(page)).toBeGreaterThan(0);
+      await expectBoth();
+      await swipeToEnd(page);
+    }
     await expect(page.getByRole("link", { name: "Impressum" })).toBeInViewport({
       ratio: 1,
     });
@@ -875,4 +881,88 @@ test("Glossar box: does not cover the table on a desktop, button unchanged", asy
     .getByRole("button", { name: "Open glossary" })
     .boundingBox())!;
   expect([button.x, button.width]).toEqual([24, 36]);
+});
+
+// The legal footer: stacked below md (logo above the text), a row from md.
+const legalFooter = (page: Page) =>
+  page.locator("footer", {
+    has: page.getByRole("link", { name: "Impressum" }),
+  });
+
+async function expectFooterLinksTappable(page: Page) {
+  if ((await leftToScroll(page)) >= 1) await swipeToEnd(page);
+  const links = legalFooter(page).locator("a");
+  expect(await links.count()).toBeGreaterThan(5);
+  for (const link of await links.all()) await expectTappable(link);
+}
+
+const boxesOfFooter = async (page: Page) => ({
+  footer: (await legalFooter(page).boundingBox())!,
+  logo: (await legalFooter(page)
+    .locator('a[title="landingpage"]')
+    .boundingBox())!,
+  text: (await legalFooter(page).locator("p").boundingBox())!,
+});
+
+for (const viewport of [...PHONES, { width: 767, height: 900 }]) {
+  const size = `${viewport.width}x${viewport.height}`;
+
+  test(`legal footer: stacked and inside the screen at ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, "/");
+
+    const { footer, logo, text } = await boxesOfFooter(page);
+    expect(footer.height).toBeLessThanOrEqual(220);
+    // Logo on its own line, centred, above the text.
+    expect(logo.y + logo.height).toBeLessThanOrEqual(text.y);
+    expect(Math.abs(logo.x + logo.width / 2 - viewport.width / 2)).toBeLessThan(
+      1,
+    );
+    expect(
+      await legalFooter(page)
+        .locator("*")
+        .evaluateAll((elements) =>
+          elements
+            .filter((e) => {
+              const box = e.getBoundingClientRect();
+              return box.left < 0 || box.right > window.innerWidth;
+            })
+            .map((e) => e.outerHTML.slice(0, 80)),
+        ),
+    ).toEqual([]);
+    await expectFooterLinksTappable(page);
+  });
+
+  for (const path of [CALENDAR, "/werktage/", "/mcp-info/", "/version/"]) {
+    test(`legal footer: every link of ${path} can be tapped at ${size}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openPage(page, path);
+      await expectFooterLinksTappable(page);
+    });
+  }
+
+  // Signed out, with the login message stuck to the bottom of the screen.
+  test(`legal footer: every link can be tapped below the login message at ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.addInitScript(() => {
+      window.__APP_CONFIG__ = { auth0ClientId: "test" };
+    });
+    await openPage(page, `${LANDING_URL}?code=x&state=y`);
+    await expect(page.getByRole("alert")).toHaveText(RETURN_FAILED);
+    await expectFooterLinksTappable(page);
+    expect((await boxesOfFooter(page)).footer.height).toBeLessThanOrEqual(220);
+  });
+}
+
+test("legal footer: one row from 768 px", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await openPage(page, "/");
+  const { logo, text } = await boxesOfFooter(page);
+  expect(logo.x + logo.width).toBeLessThanOrEqual(text.x);
 });
