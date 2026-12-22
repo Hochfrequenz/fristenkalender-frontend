@@ -27,8 +27,9 @@
   }
 </script>
 
+<!-- A scroll box only from md: below, it would stop the button from sticking to the screen. -->
 <section
-  class="bg-fristenkalender_primary flex-grow flex flex-col overflow-y-auto"
+  class="bg-fristenkalender_primary flex-grow flex flex-col md:overflow-y-auto"
 >
   <div
     class="rounded-3xl bg-fristenkalender_secondary

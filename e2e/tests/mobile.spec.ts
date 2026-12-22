@@ -238,9 +238,10 @@ test("failed login return: the user's own scroll position is kept", async ({
   const button = page.getByRole("button", { name: "Jetzt öffnen" });
   await expect(alert).toHaveText(RETURN_FAILED);
 
-  // As the keyboard or the scrollbar would: no touch and no wheel event.
-  const section = page.locator("section");
-  await section.evaluate((e) => (e.scrollTop = 0));
+  // As the keyboard or the scrollbar would: no touch and no wheel event. Below md the
+  // document scrolls, not a box in it.
+  const scrollTop = () => page.evaluate(() => window.scrollY);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.setViewportSize({ width: 360, height: 600 });
   // Two frames, so that everything that reacts to the resize has run.
   await page.evaluate(
@@ -249,12 +250,12 @@ test("failed login return: the user's own scroll position is kept", async ({
         requestAnimationFrame(() => requestAnimationFrame(done)),
       ),
   );
-  expect(await section.evaluate((e) => e.scrollTop)).toBe(0);
+  expect(await scrollTop()).toBe(0);
   await expect(alert).toBeInViewport({ ratio: 1 });
   await expect(button).toBeInViewport({ ratio: 1 });
 
   // No card text stays hidden behind them: at the end it is all above.
-  await section.evaluate((e) => (e.scrollTop = e.scrollHeight));
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const text = (await page
     .getByText("DISCLAIMER:")
     .locator("..")
@@ -520,3 +521,218 @@ for (const viewport of [
     ).toBe(0);
   });
 }
+
+// Below md the page scrolls as a document. Scrolled with a finger here: the wheel and
+// scrollIntoView also move boxes that a finger cannot.
+async function swipe(page: Page, from: number, to: number) {
+  const x = page.viewportSize()!.width / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: y === undefined ? [] : [{ x, y }],
+    });
+  await touch("touchStart", from);
+  for (let step = 1; step <= 10; step++) {
+    await touch("touchMove", from + ((to - from) * step) / 10);
+  }
+  await touch("touchEnd");
+  await cdp.detach();
+}
+
+const scrolled = (page: Page) => page.evaluate(() => window.scrollY);
+const leftToScroll = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.documentElement.scrollHeight -
+      window.innerHeight -
+      window.scrollY,
+  );
+
+async function swipeToEnd(page: Page) {
+  const { height } = page.viewportSize()!;
+  await expect(async () => {
+    await swipe(page, height * 0.8, height * 0.2);
+    expect(await leftToScroll(page)).toBeLessThan(1);
+  }).toPass({ timeout: 10000 });
+}
+
+async function swipeToTop(page: Page) {
+  const { height } = page.viewportSize()!;
+  await expect(async () => {
+    await swipe(page, height * 0.2, height * 0.8);
+    expect(await scrolled(page)).toBe(0);
+  }).toPass({ timeout: 10000 });
+}
+
+const FRISTEN = Array.from({ length: 14 }, (_, i) => ({
+  date: `2026-12-${String(i + 1).padStart(2, "0")}`,
+  label: "1WT",
+  description: "GPKE: Anmeldung",
+}));
+
+async function openPage(page: Page, url: string, fristen = FRISTEN) {
+  await page.route("**/api/**", (route) => route.fulfill({ json: fristen }));
+  await page.goto(url);
+  await expect(page.getByRole("contentinfo").first()).toBeVisible();
+  // The footer grows with its late version numbers.
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => document.fonts.ready);
+}
+
+// No box in the page that scrolls up and down by itself (the Glossar drawer lies on top).
+const nestedScrollers = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("body *")]
+      .filter(
+        (e) =>
+          /auto|scroll|hidden/.test(getComputedStyle(e).overflowY) &&
+          e.scrollHeight > e.clientHeight + 1 &&
+          !e.closest(".fixed, .sr-only, #svelte-announcer"),
+      )
+      .map((e) => `${e.tagName}.${e.getAttribute("class")}`),
+  );
+
+const outsideSideways = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("a, button, select, input")]
+      .filter((e) => !e.closest(".fixed") && e.getClientRects().length > 0)
+      .filter((e) => {
+        const box = e.getBoundingClientRect();
+        return box.left < 0 || box.right > window.innerWidth;
+      })
+      .map((e) => e.outerHTML.slice(0, 80)),
+  );
+
+for (const viewport of PHONES) {
+  test(`calendar page: rows visible, pills and footer at the end at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    const rows = page.locator("table:has(thead) tbody tr");
+    await expect(rows).toHaveCount(14);
+    expect((await rows.first().boundingBox())!.height).toBeGreaterThan(0);
+
+    const frame = (await page
+      .locator("table:has(thead)")
+      .locator("..")
+      .boundingBox())!;
+    expect(frame.x).toBe(48);
+    expect(frame.width).toBe(viewport.width - 64);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(viewport.width);
+    expect(await outsideSideways(page)).toEqual([]);
+    expect(await nestedScrollers(page)).toEqual([]);
+
+    // At most one swipe to the first row.
+    await swipe(page, viewport.height * 0.6, viewport.height * 0.3);
+    await expect(rows.first()).toBeInViewport({ ratio: 1 });
+
+    await swipeToEnd(page);
+    const impressum = page.getByRole("link", { name: "Impressum" });
+    await expect(impressum).toBeInViewport({ ratio: 1 });
+    await impressum.click({ trial: true });
+    const top = async (locator: Locator) => (await locator.boundingBox())!.y;
+    const pill = page.getByRole("link", { name: "MaKo-Prozesse", exact: true });
+    expect(await top(rows.last())).toBeLessThan(await top(pill));
+    expect(await top(pill)).toBeLessThan(await top(impressum));
+  });
+
+  test(`calendar page: empty answer is visible at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR, []);
+    await expect(
+      page.getByText("Keine Fristen für den ausgewählten Zeitraum gefunden."),
+    ).toBeInViewport({ ratio: 1 });
+  });
+
+  test(`calendar header: menu still works after scrolling at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    const menu = page.getByRole("button", { name: "Menü" });
+    const logout = page.getByRole("button", { name: "Abmelden" });
+
+    await swipeToEnd(page);
+    await expect(menu).not.toBeInViewport();
+    await swipeToTop(page);
+    await menu.tap();
+    await expectTappable(logout);
+
+    // The open menu is part of the page: it scrolls away and comes back open.
+    await swipeToEnd(page);
+    await expect(logout).not.toBeInViewport();
+    await swipeToTop(page);
+    await expectTappable(logout);
+    await menu.tap();
+    await expect(logout).toBeHidden();
+  });
+
+  test(`failed login return: message and button stay while swiping at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.addInitScript(() => {
+      window.__APP_CONFIG__ = { auth0ClientId: "test" };
+    });
+    await page.goto(`${LANDING_URL}?code=x&state=y`);
+    const alert = page.getByRole("alert");
+    const button = page.getByRole("button", { name: "Jetzt öffnen" });
+    await expect(alert).toHaveText(RETURN_FAILED);
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
+
+    const expectBoth = async () => {
+      await expect(alert).toBeInViewport({ ratio: 1 });
+      await expectTappable(button);
+    };
+    await expectBoth();
+    await swipe(page, viewport.height * 0.6, viewport.height * 0.4);
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(0);
+    await expectBoth();
+    await swipeToEnd(page);
+    await expect(page.getByRole("link", { name: "Impressum" })).toBeInViewport({
+      ratio: 1,
+    });
+  });
+
+  for (const path of ["/", CALENDAR, "/werktage/", "/mcp-info/", "/version/"]) {
+    test(`${path} scrolls as one document to its end at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openPage(page, path);
+      expect(await nestedScrollers(page)).toEqual([]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(viewport.width);
+      expect(await outsideSideways(page)).toEqual([]);
+      if ((await leftToScroll(page)) >= 1) await swipeToEnd(page);
+      await expect(
+        page.getByRole("link", { name: "Impressum" }),
+      ).toBeInViewport({ ratio: 1 });
+    });
+  }
+}
+
+test("calendar page: the document scrolls at 767 px, the table's box from 768 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 767, height: 900 });
+  await openPage(page, CALENDAR);
+  await swipe(page, 700, 300);
+  await expect.poll(() => scrolled(page)).toBeGreaterThan(0);
+
+  await page.setViewportSize({ width: 768, height: 900 });
+  const frame = page.locator("table:has(thead)").locator("..");
+  await expect.poll(() => leftToScroll(page)).toBe(0);
+  expect(await scrolled(page)).toBe(0);
+  expect(
+    await frame.evaluate((e) => e.scrollHeight - e.clientHeight),
+  ).toBeGreaterThan(0);
+});
