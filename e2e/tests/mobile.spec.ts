@@ -187,10 +187,11 @@ for (const viewport of PHONES) {
       await expect(button).toBeInViewport({ ratio: 1 });
       expect(page.url()).toBe(LANDING_URL);
 
-      // The button starts the login again and the message goes.
+      // The button starts the login again and the message goes. The button stays put.
       await button.tap();
       await expect.poll(() => redirects).toBe(1);
       await expect(alert).toHaveCount(0);
+      await expect(button).toBeInViewport({ ratio: 1 });
     });
   }
 }
