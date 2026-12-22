@@ -7,7 +7,7 @@
   import { initUmami } from "#lib/analytics/umami.ts";
   import { Footer } from "#lib/components/index.ts";
   import auth from "#src/auth/authService.ts";
-  import { isAuthenticated } from "#src/store.ts";
+  import { error, isAuthenticated } from "#src/store.ts";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -41,24 +41,36 @@
     goto(resolve("/"));
   }
 
+  // The provider answers with `state` plus `code` or `error`; other parameters are not ours.
+  function isLoginReturn(): boolean {
+    const params = new URLSearchParams(window.location.search);
+    return params.has("state") && (params.has("code") || params.has("error"));
+  }
+
+  // Also after a failure: a used or bogus return must not stay in the URL. The history state
+  // belongs to the router; without it, Back to this entry would not render the page.
+  function removeLoginParameters() {
+    window.history.replaceState(
+      window.history.state,
+      document.title,
+      window.location.pathname,
+    );
+  }
+
   onMount(async () => {
     // No-op unless APP_UMAMI_WEBSITE_ID is set (see src/lib/analytics/umami.ts).
     initUmami();
 
     let returnTo: string | undefined;
+    // True while a return from the login still has to be dealt with.
+    let returnPending = isLoginReturn();
     try {
       await auth.createClient();
 
-      if (
-        window.location.search.includes("code=") ||
-        window.location.search.includes("state=")
-      ) {
+      if (returnPending) {
         returnTo = await auth.handleRedirectCallback();
-        window.history.replaceState(
-          {},
-          document.title,
-          window.location.pathname,
-        );
+        returnPending = false;
+        removeLoginParameters();
       }
 
       await auth.checkAuth();
@@ -66,8 +78,17 @@
       // A failed auth init counts as logged out: the guard still protects private routes, and
       // public pages render instead of hanging on "Loading...".
       console.error(e);
+      if (returnPending) {
+        auth.reportFailedReturn();
+        removeLoginParameters();
+      }
     } finally {
       isLoading = false;
+    }
+
+    // A stale return URL (bookmark, history) also fails for a user who is logged in.
+    if ($isAuthenticated) {
+      error.set(null);
     }
 
     if (returnTo && $isAuthenticated) {

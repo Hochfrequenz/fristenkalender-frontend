@@ -1,6 +1,8 @@
 <script lang="ts">
   import "#src/app.scss";
 
+  import { onDestroy } from "svelte";
+
   import { IconLogin } from "#lib/components/index.ts";
   import auth from "#src/auth/authService.ts";
   import { error, isAuthenticated } from "#src/store.ts";
@@ -12,6 +14,10 @@
   function bringIntoView(message: HTMLElement) {
     message.parentElement?.scrollIntoView({ block: "nearest" });
   }
+
+  // A login message belongs to this visit. Cleared on leaving, not on mount: a failed return
+  // sets it before the page is mounted.
+  onDestroy(() => error.set(null));
 
   async function checkAuthentication() {
     if ($isAuthenticated) {

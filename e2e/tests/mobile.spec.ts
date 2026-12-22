@@ -132,3 +132,154 @@ for (const viewport of PHONES) {
     await expect(alert).toHaveCount(0);
   });
 }
+
+// Failed returns from the login, again on 127.0.0.1 so that nobody is logged in.
+const RETURN_FAILED =
+  "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut.";
+
+for (const viewport of PHONES) {
+  for (const query of ["?error=access_denied&state=abc", "?code=x&state=y"]) {
+    test(`failed login return ${query}: message at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.addInitScript(() => {
+        window.__APP_CONFIG__ = { auth0ClientId: "test" };
+      });
+      let redirects = 0;
+      await page.route("**/authorize?*", async (route) => {
+        redirects++;
+        await route.fulfill({ status: 204 });
+      });
+      await page.goto(LANDING_URL + query);
+
+      const button = page.getByRole("button", { name: "Jetzt öffnen" });
+      const alert = page.getByRole("alert");
+      await expect(alert).toHaveText(RETURN_FAILED);
+      await expect(alert).toBeInViewport({ ratio: 1 });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      expect(page.url()).toBe(LANDING_URL);
+
+      // The button starts the login again and the message goes.
+      await button.tap();
+      await expect.poll(() => redirects).toBe(1);
+      await expect(alert).toHaveCount(0);
+    });
+  }
+}
+
+test("failed login return: also when the login client cannot be created", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__APP_CONFIG__ = { auth0ClientId: "test" };
+    Object.defineProperty(window.crypto, "subtle", { value: undefined });
+  });
+  await page.goto(`${LANDING_URL}?code=x&state=y`);
+
+  await expect(page.getByRole("alert")).toHaveText(RETURN_FAILED);
+  expect(page.url()).toBe(LANDING_URL);
+});
+
+test("failed login return: Back works and the message does not come back", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__APP_CONFIG__ = { auth0ClientId: "test" };
+  });
+  await page.goto(`${LANDING_URL}?error=access_denied&state=abc`);
+  const alert = page.getByRole("alert");
+  const heading = page.getByRole("heading", {
+    name: "Digitaler Fristenkalender",
+  });
+  await expect(alert).toHaveText(RETURN_FAILED);
+
+  await page.locator('footer a[href*="version"]').click();
+  await expect(page.getByText("commit id:")).toBeVisible();
+  await page.goBack();
+
+  await expect(heading).toBeVisible();
+  await expect(alert).toHaveCount(0);
+  expect(page.url()).toBe(LANDING_URL);
+});
+
+// localhost counts as logged in: a return URL from the history must not bother that user.
+test("failed login return: no message for a logged-in user", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__APP_CONFIG__ = { auth0ClientId: "test" };
+  });
+  await page.goto("/?code=x&state=y");
+
+  await expect(
+    page.getByRole("button", { name: "Jetzt öffnen" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+for (const query of ["", "?postcode=1", "?code=1", "?state=abc"]) {
+  test(`no login message on a visit of /${query}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__APP_CONFIG__ = { auth0ClientId: "test" };
+    });
+    await page.goto(LANDING_URL + query);
+
+    await expect(
+      page.getByRole("button", { name: "Jetzt öffnen" }),
+    ).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    expect(page.url()).toBe(LANDING_URL + query);
+  });
+}
+
+test("login that cannot start at once: a second tap shows the message anew", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__APP_CONFIG__ = { auth0ClientId: "test" };
+    const state = window as unknown as { alertChanges: [boolean, number][] };
+    // When a message entered (true) or left (false) the page.
+    state.alertChanges = [];
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const [nodes, added] of [
+          [record.removedNodes, false],
+          [record.addedNodes, true],
+        ] as const) {
+          for (const node of nodes) {
+            if (node instanceof Element && node.matches('[role="alert"]')) {
+              state.alertChanges.push([added, performance.now()]);
+            }
+          }
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto(LANDING_URL);
+  const button = page.getByRole("button", { name: "Jetzt öffnen" });
+  await expect(button).toBeVisible();
+  // Blocked storage fails in the same tick as the tap.
+  await page.evaluate(() => {
+    window.sessionStorage.getItem = () => {
+      throw new Error("blocked");
+    };
+  });
+  const changes = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { alertChanges: [boolean, number][] })
+          .alertChanges,
+    );
+
+  await button.tap();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await button.tap();
+  await expect.poll(async () => (await changes()).length).toBe(3);
+
+  const [, [removedAdded, removedAt], [shownAdded, shownAt]] = await changes();
+  expect([removedAdded, shownAdded]).toEqual([false, true]);
+  // Gone long enough to be painted.
+  expect(shownAt - removedAt).toBeGreaterThanOrEqual(100);
+});
