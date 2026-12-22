@@ -328,6 +328,11 @@ test.describe("MCP control and panel", () => {
       for (const button of [mcp, download, logout]) {
         for (const select of selects) {
           expect(overlap(button, select)).toBe(false);
+          // On a desktop there is no second row: buttons and selects are side by side.
+          if (width >= 1280) {
+            expect(button.y).toBeLessThan(select.y + select.height);
+            expect(select.y).toBeLessThan(button.y + button.height);
+          }
         }
       }
       // Same size as the neighbouring buttons.

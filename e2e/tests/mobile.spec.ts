@@ -59,12 +59,32 @@ for (const viewport of PHONES) {
   });
 }
 
+// Records where the button is in every frame, also while a retry has cleared the message.
+async function watchPosition(button: Locator) {
+  await button.evaluate((element) => {
+    const seen = new Set<number>();
+    (window as unknown as { buttonTops: Set<number> }).buttonTops = seen;
+    const sample = () => {
+      seen.add(Math.round(element.getBoundingClientRect().y));
+      requestAnimationFrame(sample);
+    };
+    sample();
+  });
+  return () =>
+    button.evaluate(() => [
+      ...(window as unknown as { buttonTops: Set<number> }).buttonTops,
+    ]);
+}
+
 // Login start failures. localhost counts as logged in, so these open 127.0.0.1.
 const LANDING_URL = "http://127.0.0.1:4173/";
 const START_FAILED =
   "Die Anmeldung konnte nicht gestartet werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut.";
 
-for (const viewport of PHONES) {
+// 1280x800: there the card fits and nothing sticks, a jump shows best.
+const LOGIN_VIEWPORTS = [...PHONES, { width: 1280, height: 800 }];
+
+for (const viewport of LOGIN_VIEWPORTS) {
   test(`login that cannot start: message and retry at ${viewport.width}x${viewport.height}`, async ({
     page,
   }) => {
@@ -119,10 +139,15 @@ for (const viewport of PHONES) {
     await button.click({ trial: true });
     expect(page.url()).toBe(LANDING_URL);
 
-    // A second tap tries again: old message gone, new one shown.
+    // A second tap tries again: old message gone, new one shown. The button stays where it is.
+    // First let the footer get its late version number: it moves the page too.
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
+    const positions = await watchPosition(button);
     await button.tap();
     await expect.poll(alertsShown).toBe(2);
     await expect(alert).toBeInViewport({ ratio: 1 });
+    expect(await positions()).toHaveLength(1);
     expect(redirects).toBe(0);
 
     // A retry that works redirects to the provider and removes the message.
@@ -139,7 +164,7 @@ for (const viewport of PHONES) {
 const RETURN_FAILED =
   "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut.";
 
-for (const viewport of PHONES) {
+for (const viewport of LOGIN_VIEWPORTS) {
   for (const query of ["?error=access_denied&state=abc", "?code=x&state=y"]) {
     test(`failed login return ${query}: message at ${viewport.width}x${viewport.height}`, async ({
       page,
@@ -190,10 +215,12 @@ for (const viewport of PHONES) {
       expect(page.url()).toBe(LANDING_URL);
 
       // The button starts the login again and the message goes. The button stays put.
+      const positions = await watchPosition(button);
       await button.tap();
       await expect.poll(() => redirects).toBe(1);
       await expect(alert).toHaveCount(0);
       await expect(button).toBeInViewport({ ratio: 1 });
+      expect(await positions()).toHaveLength(1);
     });
   }
 }
