@@ -265,7 +265,16 @@ test.describe("MCP control and panel", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 700 });
-    await open(page);
+    // Below md the control sits in the header menu.
+    await page.route("**/api/**", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "[]",
+      }),
+    );
+    await page.goto(MARCH_2027);
+    await page.getByRole("button", { name: "Menü" }).click();
     await control(page).click();
     await expect(panel(page)).toBeVisible();
     const box = await panel(page).boundingBox();
@@ -278,7 +287,7 @@ test.describe("MCP control and panel", () => {
     ).toBe(true);
   });
 
-  for (const width of [1024, 1280, 1440]) {
+  for (const width of [768, 1024, 1280, 1440]) {
     test(`at ${width} px the header fits: nothing cut, nothing overlapping, panel under the control`, async ({
       page,
     }) => {
@@ -304,10 +313,15 @@ test.describe("MCP control and panel", () => {
       ];
       const inside = (b: { x: number; width: number }) =>
         b.x >= 0 && b.x + b.width <= width;
+      // Below about 1150 px the buttons are in a second row, below the selects.
       const overlap = (
-        a: { x: number; width: number },
-        b: { x: number; width: number },
-      ) => a.x < b.x + b.width && b.x < a.x + a.width;
+        a: { x: number; y: number; width: number; height: number },
+        b: { x: number; y: number; width: number; height: number },
+      ) =>
+        a.x < b.x + b.width &&
+        b.x < a.x + a.width &&
+        a.y < b.y + b.height &&
+        b.y < a.y + a.height;
       for (const b of [mcp, download, logout, ...selects]) {
         expect(inside(b)).toBe(true);
       }
