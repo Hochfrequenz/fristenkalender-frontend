@@ -1296,22 +1296,130 @@ test("tap targets: sizes from 768 px are as before", async ({ page }) => {
   expect((await copy.boundingBox())!.width).toBe(32);
 });
 
-// The higher footer must not reach the Glossar's button at the end of the page.
-for (const viewport of [...PHONES, SMALL_PHONE, { width: 667, height: 375 }]) {
-  test(`tap targets: the footer stays clear of the Glossar button at ${viewport.width}x${viewport.height}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await fillFooter(page);
-    await openPage(page, CALENDAR);
-    await expect(page.getByText("(API: v2.7.0)")).toBeVisible();
-    const open = page.getByRole("button", { name: "Open glossary" });
-    for (const scroll of [swipeToTop, swipeToEnd]) {
-      await scroll(page);
-      expect(await uncovered(open)).toBe(true);
+// Below md the legal footer is high. The closed Glossar drawer keeps its place in
+// the middle of the screen and lies above the footer, which leaves it a free strip.
+
+// Around the points where the footer changes its height, and in between.
+const SWEEP_WIDTHS = [
+  479,
+  480,
+  499,
+  500,
+  539,
+  540,
+  564,
+  565,
+  767,
+  ...Array.from({ length: 32 }, (_, i) => 320 + i * 14),
+];
+const SWEEP_HEIGHTS = [400, 434, 500, 584, 650, 768, 900];
+
+// What is wrong with the closed Glossar at this scroll position.
+const glossaryFaults = (page: Page, position: "start" | "end") =>
+  page.evaluate(async (position) => {
+    window.scrollTo(
+      0,
+      position === "start" ? 0 : document.documentElement.scrollHeight,
+    );
+    await new Promise(requestAnimationFrame);
+    const faults: string[] = [];
+    const button = document
+      .querySelector('img[alt="Open glossary"]')!
+      .closest("button")!;
+    const label = [...document.querySelectorAll("span")].find(
+      (e) => e.textContent!.trim() === "GLOSSAR",
+    )!;
+    const drawer = button.parentElement!;
+    const headerEnd = document
+      .querySelector("header")!
+      .getBoundingClientRect().bottom;
+    const visible = (element: Element, points: [number, number][]) => {
+      const r = element.getBoundingClientRect();
+      return points.every(([x, y]) => {
+        const hit = document.elementFromPoint(
+          r.x + r.width * x,
+          r.y + r.height * y,
+        );
+        return element === button ? button.contains(hit) : drawer.contains(hit);
+      });
+    };
+    const middle = (element: Element) => {
+      const r = element.getBoundingClientRect();
+      return r.y + r.height / 2;
+    };
+    // The label sits in the middle of the screen; a header reaching down to it hides it.
+    if (Math.abs(middle(label) - window.innerHeight / 2) > 1) {
+      faults.push("label moved");
     }
-    const button = (await open.boundingBox())!;
-    const footer = (await legalFooter(page).boundingBox())!;
-    expect(button.y + button.height).toBeLessThanOrEqual(footer.y);
-  });
-}
+    if (
+      headerEnd <= label.getBoundingClientRect().top &&
+      !visible(label, [
+        [0.5, 0.02],
+        [0.5, 0.5],
+        [0.5, 0.98],
+      ])
+    ) {
+      faults.push("label covered");
+    }
+    if (
+      headerEnd <= button.getBoundingClientRect().top &&
+      !visible(button, [
+        [0.5, 0.5],
+        [0.5, 0.1],
+        [0.5, 0.9],
+        [0.1, 0.5],
+        [0.9, 0.5],
+      ])
+    ) {
+      faults.push("button covered");
+    }
+    // The strip must not lie on anything of the legal footer.
+    const footer = [...document.querySelectorAll("footer")].pop()!;
+    for (const link of footer.querySelectorAll("a")) {
+      if (link.getBoundingClientRect().left < 40) {
+        faults.push(`under the strip: ${link.textContent!.trim() || "logo"}`);
+      }
+    }
+    return faults;
+  }, position);
+
+test("glossary: the closed button and label stay clear of header and footer below md", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await fillFooter(page);
+  await openPage(page, CALENDAR);
+  await expect(page.getByText("(API: v2.7.0)")).toBeVisible();
+
+  const faults: string[] = [];
+  for (const height of SWEEP_HEIGHTS) {
+    for (const width of SWEEP_WIDTHS) {
+      await page.setViewportSize({ width, height });
+      for (const position of ["start", "end"] as const) {
+        for (const fault of await glossaryFaults(page, position)) {
+          faults.push(`${width}x${height} ${position}: ${fault}`);
+        }
+      }
+    }
+  }
+  expect(faults).toEqual([]);
+});
+
+test("glossary: the legal footer leaves the strip free after navigating to the calendar", async ({
+  page,
+}) => {
+  await openPage(page, "/werktage/");
+  const logo = legalFooter(page).getByRole("link").first();
+  const left = async () => (await logo.boundingBox())!.x;
+  const before = await left();
+
+  await page
+    .locator("header")
+    .getByRole("link", { name: "Fristenkalender" })
+    .tap();
+  await expect(
+    page.getByRole("button", { name: "Open glossary" }),
+  ).toBeVisible();
+  // Centred in what the 40 px strip leaves over.
+  await expect.poll(left).toBe(before + 20);
+});

@@ -14,13 +14,10 @@
 <!-- The box is as wide as the drawer, also while that is shifted out of the screen: only the
   drawer and its button take touches and clicks. Below md the open drawer lies above header and
   footer, so that none of its rows is covered, and is centred so that it fits short screens. -->
-<!-- Below md the legal footer is high: on short screens the closed drawer sits higher, so that it
-  does not cover its button at the end of the page (308px: stacked footer; 232px: from 480 px wide). Not on screens so low that
-  the header would cover the button instead. -->
 <div
-  class="pointer-events-none fixed left-0 -translate-y-1/2 flex h-[500px] transition-[top] duration-300 {isOpen
-    ? 'top-1/2 z-[70] md:z-50'
-    : 'z-50 top-1/2 [@media(max-width:479px)_and_(min-height:434px)]:top-[calc(50%_-_max(0px,308px_-_50dvh))] [@media(min-width:480px)_and_(max-width:767px)_and_(min-height:346px)]:top-[calc(50%_-_max(0px,232px_-_50dvh))]'}"
+  class="pointer-events-none fixed left-0 top-1/2 -translate-y-1/2 flex h-[500px] {isOpen
+    ? 'z-[70] md:z-50'
+    : 'z-50'}"
 >
   <div class="relative self-center md:self-auto">
     <div

@@ -5,6 +5,7 @@
   import { IconHeart, IconLogo } from "#lib/components/index.ts";
   import { API_BASE_URL } from "#lib/config/api.ts";
   import { asset, resolve } from "$app/paths";
+  import { page } from "$app/state";
 
   export let background = "bg-fristenkalender_secondary";
 
@@ -49,8 +50,13 @@
   });
 </script>
 
+<!-- Below md the footer is high and reaches the closed Glossar drawer of the calendar:
+  there it lies under the drawer and leaves it a 40 px strip on the left. -->
 <footer
-  class="flex flex-col md:flex-row items-center {background} px-2 md:px-3 md:py-2 z-[60]"
+  class="flex flex-col md:flex-row items-center {background} md:px-3 md:py-2 {page
+    .route.id === '/fristenkalender'
+    ? 'pl-10 z-40 md:z-[60]'
+    : 'px-2 z-[60]'}"
 >
   <div class="flex-none">
     <a
