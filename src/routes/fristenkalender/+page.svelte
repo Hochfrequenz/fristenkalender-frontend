@@ -63,7 +63,7 @@
 </script>
 
 <div
-  class="flex flex-col max-md:flex-1 md:h-full bg-fristenkalender_secondary relative"
+  class="flex flex-col flex-1 md:flex-initial md:h-full bg-fristenkalender_secondary relative"
 >
   <Header bind:selectedYear bind:selectedMonth bind:selectedType />
   <div class="flex flex-row flex-wrap justify-between">

@@ -1135,3 +1135,34 @@ test("legal footer: one row from 768 px", async ({ page }) => {
   const { logo, text } = await boxesOfFooter(page);
   expect(logo.x + logo.width).toBeLessThanOrEqual(text.x);
 });
+
+// Short pages: the page fills the screen, the pills sit right on the legal footer.
+const SHORT_PAGES = [
+  { name: "calendar, empty answer", path: CALENDAR, fristen: [] },
+  { name: "calendar, one row", path: CALENDAR, fristen: FRISTEN.slice(0, 1) },
+  { name: "calendar, many rows", path: CALENDAR, fristen: FRISTEN },
+  { name: "/werktage/", path: "/werktage/", fristen: [] },
+];
+
+for (const viewport of PHONES) {
+  for (const { name, path, fristen } of SHORT_PAGES) {
+    test(`${name}: no gap above the legal footer at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openPage(page, path, fristen);
+      const pills = page.locator("footer", {
+        has: page.getByRole("link", { name: "AHB-Tabellen" }),
+      });
+      await expect(async () => {
+        const above = (await pills.boundingBox())!;
+        const below = (await legalFooter(page).boundingBox())!;
+        expect(Math.abs(below.y - above.y - above.height)).toBeLessThan(1);
+        // Nothing is left over below the footer either.
+        expect(
+          below.y + below.height + (await scrolled(page)),
+        ).toBeGreaterThanOrEqual(viewport.height - 1);
+      }).toPass({ timeout: 5000 });
+    });
+  }
+}

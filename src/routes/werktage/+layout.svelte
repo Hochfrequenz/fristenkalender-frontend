@@ -6,8 +6,8 @@
 
 <!-- Unlike the calendar, this page has no table that fills the screen: page and footer scroll
      together (below md as part of the document) instead of the footer squeezing the page. -->
-<div class="flex flex-col max-md:flex-1 md:h-full md:overflow-y-auto">
-  <main class="flex-1 max-md:flex max-md:flex-col">
+<div class="flex flex-col flex-1 md:flex-initial md:h-full md:overflow-y-auto">
+  <main class="flex-1 flex flex-col md:block">
     <slot />
   </main>
   <FooterTools />
