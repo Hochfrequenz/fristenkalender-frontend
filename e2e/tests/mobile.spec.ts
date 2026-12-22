@@ -736,3 +736,143 @@ test("calendar page: the document scrolls at 767 px, the table's box from 768 px
     await frame.evaluate((e) => e.scrollHeight - e.clientHeight),
   ).toBeGreaterThan(0);
 });
+
+// The Glossar lies over the page as a fixed 500x500 px box, most of it invisible.
+// A long word, so that the table is wider than its frame and scrolls sideways.
+const WIDE_FRISTEN = FRISTEN.map((frist) => ({
+  ...frist,
+  description: "Bilanzkreisabrechnungsdatenaustausch",
+}));
+
+async function swipeLeft(page: Page, y: number) {
+  const { width } = page.viewportSize()!;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: x === undefined ? [] : [{ x, y }],
+    });
+  await touch("touchStart", width * 0.8);
+  for (let step = 1; step <= 10; step++) {
+    await touch("touchMove", width * (0.8 - 0.05 * step));
+  }
+  await touch("touchEnd");
+  await cdp.detach();
+}
+
+// Whether a finger on the middle of the element reaches it, where it is now.
+const uncovered = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return element.contains(
+      document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+    );
+  });
+
+// A tap at this very spot. locator.tap() would scroll until nothing is in the way.
+async function tapHere(page: Page, locator: Locator) {
+  const box = (await locator.boundingBox())!;
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+const PILLS = [
+  "AHB-Tabellen",
+  "Fristenkalender",
+  "Bedingungsbaum",
+  "Entscheidungsbaumdiagramme",
+  "MaKo-Prozesse",
+];
+
+for (const viewport of PHONES) {
+  test(`Glossar box: the table swipes sideways at mid-screen at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR, WIDE_FRISTEN);
+    const frame = page.locator("table:has(thead)").locator("..");
+    expect(
+      await frame.evaluate((e) => e.scrollWidth - e.clientWidth),
+    ).toBeGreaterThan(0);
+    // Rows up to the middle of the screen.
+    await swipe(page, viewport.height * 0.8, viewport.height * 0.4);
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(100);
+
+    await swipeLeft(page, viewport.height / 2);
+    await expect
+      .poll(() => frame.evaluate((e) => e.scrollLeft))
+      .toBeGreaterThan(0);
+  });
+
+  test(`Glossar box: "Werktage berechnen" takes a tap at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    await tapHere(page, page.getByRole("link", { name: "Werktage berechnen" }));
+    await expect(page).toHaveURL(/\/werktage\/$/);
+  });
+
+  test(`Glossar box: the app pills take a tap at ${viewport.width}x${viewport.height}`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize(viewport);
+    await context.route(/bedingungsbaum\.hochfrequenz\.app/, (route) =>
+      route.fulfill({ body: "" }),
+    );
+    await openPage(page, CALENDAR, []);
+    await swipeToEnd(page);
+    const pill = (name: string) =>
+      page.getByRole("link", { name, exact: true });
+    for (const name of PILLS) expect(await uncovered(pill(name))).toBe(true);
+
+    const popup = page.waitForEvent("popup");
+    await tapHere(page, pill("Bedingungsbaum"));
+    await popup;
+  });
+}
+
+// Short landscape included: there the header reaches down to the middle of the screen.
+for (const viewport of [...PHONES, { width: 667, height: 375 }]) {
+  test(`Glossar button: inside its strip, clear of the dates at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    const open = page.getByRole("button", { name: "Open glossary" });
+    const button = (await open.boundingBox())!;
+    const label = (await page.getByText("GLOSSAR").boundingBox())!;
+    const date = (await page.getByText("1. Dez 2026").first().boundingBox())!;
+
+    expect(button.x).toBeGreaterThanOrEqual(0);
+    expect(button.x + button.width).toBeLessThanOrEqual(40);
+    expect(date.x).toBeGreaterThanOrEqual(40);
+    // Below the label, not on it.
+    expect(button.y).toBeGreaterThanOrEqual(label.y + label.height);
+    await expect(open).toBeInViewport({ ratio: 1 });
+    expect(await uncovered(open)).toBe(true);
+
+    await tapHere(page, open);
+    await expect(
+      page.getByRole("button", { name: "Close glossary" }),
+    ).toHaveCount(1);
+  });
+}
+
+test("Glossar box: does not cover the table on a desktop, button unchanged", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openPage(page, CALENDAR);
+  const cell = page.getByRole("cell", { name: "3. Dez 2026", exact: true });
+  const box = (await cell.boundingBox())!;
+  // The cell lies where the closed drawer's box is.
+  expect(box.x).toBeLessThan(400);
+  expect(box.y).toBeGreaterThan(150);
+  expect(await uncovered(cell)).toBe(true);
+  // From md the button keeps its place, half outside the strip.
+  const button = (await page
+    .getByRole("button", { name: "Open glossary" })
+    .boundingBox())!;
+  expect([button.x, button.width]).toEqual([24, 36]);
+});

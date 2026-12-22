@@ -8,7 +8,11 @@
   }
 </script>
 
-<div class="fixed left-0 top-1/2 -translate-y-1/2 flex z-50 h-[500px]">
+<!-- The box is as wide as the drawer, also while that is shifted out of the screen: only the
+  drawer and its button take touches and clicks. -->
+<div
+  class="pointer-events-none fixed left-0 top-1/2 -translate-y-1/2 flex z-50 h-[500px]"
+>
   <div class="relative">
     <div
       class="flex transition-transform duration-300 ease-in-out"
@@ -16,7 +20,7 @@
       class:-translate-x-[calc(100%-2.5rem)]={!isOpen}
     >
       <div
-        class="w-90 relative shadow-lg p-3 rounded-r-lg h-full min-h-fit w-[500px] overflow-y-auto"
+        class="pointer-events-auto w-90 relative shadow-lg p-3 rounded-r-lg h-full min-h-fit w-[500px] overflow-y-auto"
       >
         <div
           class="absolute top-1/2 -translate-y-1/2 transition-opacity duration-300 right-4 z-20"
@@ -92,9 +96,13 @@
         </div>
       </div>
 
+      <!-- Closed and below md, the button stays inside the 40 px strip, under the label: half
+        outside, it would hide the first digits of the dates. -->
       <button
         on:click={toggleSidebar}
-        class="absolute top-1/2 -translate-y-1/2 -right-5 bg-fristenkalender_secondary rounded-full p-1 hover:scale-110 transition-transform duration-200"
+        class="pointer-events-auto absolute -translate-y-1/2 {isOpen
+          ? 'top-1/2 -right-5'
+          : 'z-20 top-[calc(50%+4.5rem)] right-0 md:z-auto md:top-1/2 md:-right-5'} bg-fristenkalender_secondary rounded-full p-1 hover:scale-110 transition-transform duration-200"
       >
         {#if isOpen}
           <!-- toggle off -->
