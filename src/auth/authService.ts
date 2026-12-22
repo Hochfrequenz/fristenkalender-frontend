@@ -2,7 +2,7 @@ import type { LogoutOptions } from "@auth0/auth0-spa-js";
 import { Auth0Client, createAuth0Client, User } from "@auth0/auth0-spa-js";
 
 import config from "#src/auth/auth_config.ts";
-import { isAuthenticated, user } from "#src/store.ts";
+import { error, isAuthenticated, user } from "#src/store.ts";
 
 let auth0Client: Auth0Client;
 
@@ -67,12 +67,21 @@ async function createClient(): Promise<Auth0Client> {
   return auth0Client;
 }
 
+/** Redirects to the login provider; if that cannot be started, the `error` store says so. */
 async function loginWithRedirect(): Promise<void> {
+  error.set(null);
   try {
+    // Creating the client at page load may have failed; try again.
+    if (!auth0Client) {
+      await createClient();
+    }
     const returnTo = window.sessionStorage.getItem(RETURN_TO_KEY) ?? undefined;
     await auth0Client.loginWithRedirect<AppState>({ appState: { returnTo } });
   } catch (e) {
     console.error(e);
+    error.set(
+      "Die Anmeldung konnte nicht gestartet werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut.",
+    );
   }
 }
 
