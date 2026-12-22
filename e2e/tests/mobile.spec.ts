@@ -152,8 +152,8 @@ for (const viewport of PHONES) {
         await route.fulfill({ status: 204 });
       });
       // The web fonts reflow the card, and the two versions make the footer grow.
-      // Hold them back until the message is there, so that both always come after
-      // the scrolling. The long API tag grows the footer by several lines, more
+      // Hold them back until the message is there, so that both always reflow the
+      // page afterwards. The long API tag grows the footer by several lines, more
       // than the spare room below the button with any font.
       const apiTag = "v9.9.9 with a long build label";
       let sendLateContent = () => {};
@@ -194,6 +194,45 @@ for (const viewport of PHONES) {
     });
   }
 }
+
+// Message and button stay visible without anybody scrolling for the user.
+test("failed login return: the user's own scroll position is kept", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => {
+    window.__APP_CONFIG__ = { auth0ClientId: "test" };
+  });
+  await page.goto(`${LANDING_URL}?code=x&state=y`);
+  const alert = page.getByRole("alert");
+  const button = page.getByRole("button", { name: "Jetzt öffnen" });
+  await expect(alert).toHaveText(RETURN_FAILED);
+
+  // As the keyboard or the scrollbar would: no touch and no wheel event.
+  const section = page.locator("section");
+  await section.evaluate((e) => (e.scrollTop = 0));
+  await page.setViewportSize({ width: 360, height: 600 });
+  // Two frames, so that everything that reacts to the resize has run.
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
+  expect(await section.evaluate((e) => e.scrollTop)).toBe(0);
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  await expect(button).toBeInViewport({ ratio: 1 });
+
+  // No card text stays hidden behind them: at the end it is all above.
+  await section.evaluate((e) => (e.scrollTop = e.scrollHeight));
+  const text = (await page
+    .getByText("DISCLAIMER:")
+    .locator("..")
+    .boundingBox())!;
+  expect(text.y + text.height).toBeLessThanOrEqual(
+    (await alert.boundingBox())!.y,
+  );
+});
 
 test("failed login return: also when the login client cannot be created", async ({
   page,

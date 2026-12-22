@@ -9,30 +9,6 @@
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
 
-  // On small phones the message could otherwise end up outside the visible part
-  // of the section: bring it into view together with the button to try again.
-  // Fonts that arrive later reflow the card, and the footer takes height from the section once
-  // it has loaded the versions: follow both until the user scrolls.
-  function bringIntoView(message: HTMLElement) {
-    const block = message.parentElement!;
-    const section = message.closest("section")!;
-    const observer = new window.ResizeObserver(() =>
-      block.scrollIntoView({ block: "nearest" }),
-    );
-    const stop = () => observer.disconnect();
-    observer.observe(section);
-    observer.observe(section.firstElementChild!);
-    section.addEventListener("touchstart", stop, { passive: true });
-    section.addEventListener("wheel", stop, { passive: true });
-    return {
-      destroy() {
-        stop();
-        section.removeEventListener("touchstart", stop);
-        section.removeEventListener("wheel", stop);
-      },
-    };
-  }
-
   // A login message belongs to this visit. Cleared on leaving, not on mount: a failed return
   // sets it before the page is mounted.
   onDestroy(() => error.set(null));
@@ -88,13 +64,15 @@
       Daten korrekt und vollständig sind – können aber trotzdem nicht ausschließen,
       dass sich vereinzelt Fehler einschleichen.
     </div>
-    <div class="mt-10 flex scroll-my-4 flex-col items-center relative z-10">
+    <!-- With a message, it and the button stick to the bottom of the screen: visible without
+      scrolling, also when fonts or the footer arrive late. -->
+    <div
+      class="z-10 flex flex-col items-center {$error
+        ? 'sticky bottom-0 -mx-4 rounded-2xl bg-fristenkalender_secondary px-4 pb-2'
+        : 'relative mt-10'}"
+    >
       {#if $error}
-        <p
-          role="alert"
-          use:bringIntoView
-          class="my-4 text-center text-sm text-red-800"
-        >
+        <p role="alert" class="my-4 text-center text-sm text-red-800">
           {$error}
         </p>
       {/if}
