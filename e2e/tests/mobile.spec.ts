@@ -898,9 +898,8 @@ async function expectFooterLinksTappable(page: Page) {
 
 const boxesOfFooter = async (page: Page) => ({
   footer: (await legalFooter(page).boundingBox())!,
-  logo: (await legalFooter(page)
-    .locator('a[title="landingpage"]')
-    .boundingBox())!,
+  // The image itself: a margin on it would not move the link's box.
+  logo: (await legalFooter(page).getByRole("img").first().boundingBox())!,
   text: (await legalFooter(page).locator("p").boundingBox())!,
 });
 
