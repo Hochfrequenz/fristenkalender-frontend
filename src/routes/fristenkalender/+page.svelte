@@ -79,7 +79,10 @@
       </h2>
     </div>
     <div class="pl-12 pr-4 py-4 md:px-24 md:py-12">
-      <a href={resolve("werktage/")} class="text-black/70 underline">
+      <a
+        href={resolve("werktage/")}
+        class="inline-flex items-center min-h-10 md:inline md:min-h-0 text-black/70 underline"
+      >
         Werktage berechnen
       </a>
     </div>

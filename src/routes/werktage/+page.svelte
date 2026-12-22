@@ -139,14 +139,18 @@
   >
     <div class="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0">
       <div class="flex-none pl-1 sm:pl-3">
-        <a href={resolve("/")} title="landingpage">
+        <a
+          href={resolve("/")}
+          title="landingpage"
+          class="inline-flex items-center justify-center min-w-10 min-h-10 md:inline md:min-w-0 md:min-h-0"
+        >
           <IconSymbol size={23} />
         </a>
       </div>
       <span class="text-lg sm:text-xl text-black/70">Werktage berechnen</span>
       <a
         href={resolve("fristenkalender/")}
-        class="text-black/70 underline sm:ml-2 whitespace-nowrap"
+        class="inline-flex items-center min-h-10 md:inline md:min-h-0 text-black/70 underline sm:ml-2 whitespace-nowrap"
       >
         Fristenkalender
       </a>

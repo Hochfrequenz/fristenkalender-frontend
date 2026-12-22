@@ -1166,3 +1166,152 @@ for (const viewport of PHONES) {
     });
   }
 }
+
+// Below md the small links and buttons have a tap area of 40 px.
+
+// The fullest footer: a release tag, the backend version and the reach measurement.
+async function fillFooter(page: Page) {
+  await page.addInitScript(() => {
+    window.__APP_CONFIG__ = {
+      umamiWebsiteId: "11111111-2222-3333-4444-555555555555",
+    };
+  });
+  // Nothing is measured or fetched from outside.
+  await page.route(
+    (url) => url.hostname !== "localhost",
+    (route) => route.abort(),
+  );
+  await page.route(
+    (url) => ["/version", "/version.json"].includes(url.pathname),
+    (route) =>
+      route.fulfill({
+        json: { version_tag: "v0.12.0-rc2", tag: "v2.7.0" },
+        headers: { "access-control-allow-origin": "*" },
+      }),
+  );
+}
+
+async function expectFortyHigh(target: Locator) {
+  await expect(target).toBeVisible();
+  expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+}
+
+async function expectFortySquare(target: Locator) {
+  await expectFortyHigh(target);
+  expect((await target.boundingBox())!.width).toBeGreaterThanOrEqual(40);
+}
+
+// Pairs of links in the footers whose tap areas lie on each other.
+const overlappingFooterLinks = (page: Page) =>
+  page.evaluate(() => {
+    const links = [...document.querySelectorAll("footer a")].map(
+      (e) => [e.textContent!.trim(), e.getBoundingClientRect()] as const,
+    );
+    return links.flatMap(([name, a], i) =>
+      links
+        .slice(i + 1)
+        .filter(
+          ([, b]) =>
+            a.left < b.right - 0.5 &&
+            b.left < a.right - 0.5 &&
+            a.top < b.bottom - 0.5 &&
+            b.top < a.bottom - 0.5,
+        )
+        .map(([other]) => `${name} / ${other}`),
+    );
+  });
+
+for (const viewport of [...PHONES, SMALL_PHONE]) {
+  const size = `${viewport.width}x${viewport.height}`;
+
+  test(`tap targets: the legal footer of / at ${size}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await fillFooter(page);
+    await openPage(page, "/");
+    await expect(page.getByText("(API: v2.7.0)")).toBeVisible();
+
+    const links = page.locator("footer a");
+    await expect(links).toHaveCount(10);
+    for (const link of await links.all()) await expectFortyHigh(link);
+    await expectFortySquare(links.first());
+    expect(await overlappingFooterLinks(page)).toEqual([]);
+    expect((await legalFooter(page).boundingBox())!.height).toBeLessThanOrEqual(
+      220,
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(viewport.width);
+  });
+
+  test(`tap targets: pills, page links and logo at ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    for (const name of PILLS) {
+      await expectFortyHigh(page.getByRole("link", { name, exact: true }));
+    }
+    expect(await overlappingFooterLinks(page)).toEqual([]);
+    await expectFortyHigh(
+      page.getByRole("link", { name: "Werktage berechnen" }),
+    );
+    const logo = page.locator('header a[title="landingpage"]');
+    await expectFortySquare(logo);
+
+    await openPage(page, "/werktage/");
+    await expectFortySquare(logo);
+    await expectFortyHigh(
+      page.locator("header").getByRole("link", { name: "Fristenkalender" }),
+    );
+  });
+
+  test(`tap targets: copy buttons at ${size}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, "/mcp-info/");
+    const copy = page.getByRole("button", { name: "Kopieren" });
+    expect(await copy.count()).toBeGreaterThan(5);
+    for (const button of await copy.all()) await expectFortySquare(button);
+    expect(await outsideSideways(page)).toEqual([]);
+  });
+}
+
+test("tap targets: sizes from 768 px are as before", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const height = async (target: Locator) =>
+    (await target.boundingBox())!.height;
+
+  await openPage(page, CALENDAR);
+  expect(
+    await height(page.getByRole("link", { name: "Impressum" })),
+  ).toBeLessThan(25);
+  expect(
+    await height(page.getByRole("link", { name: "MaKo-Prozesse" })),
+  ).toBeLessThan(35);
+  expect(
+    await height(page.getByRole("link", { name: "Werktage berechnen" })),
+  ).toBeLessThan(25);
+
+  await openPage(page, "/mcp-info/");
+  const copy = page.getByRole("button", { name: "Kopieren" }).first();
+  expect((await copy.boundingBox())!.width).toBe(32);
+});
+
+// The higher footer must not reach the Glossar's button at the end of the page.
+for (const viewport of [...PHONES, SMALL_PHONE, { width: 667, height: 375 }]) {
+  test(`tap targets: the footer stays clear of the Glossar button at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await fillFooter(page);
+    await openPage(page, CALENDAR);
+    await expect(page.getByText("(API: v2.7.0)")).toBeVisible();
+    const open = page.getByRole("button", { name: "Open glossary" });
+    for (const scroll of [swipeToTop, swipeToEnd]) {
+      await scroll(page);
+      expect(await uncovered(open)).toBe(true);
+    }
+    const button = (await open.boundingBox())!;
+    const footer = (await legalFooter(page).boundingBox())!;
+    expect(button.y + button.height).toBeLessThanOrEqual(footer.y);
+  });
+}
