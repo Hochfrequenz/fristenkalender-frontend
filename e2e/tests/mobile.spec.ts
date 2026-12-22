@@ -357,9 +357,9 @@ test("login that cannot start at once: a second tap shows the message anew", asy
   await page.goto(LANDING_URL);
   const button = page.getByRole("button", { name: "Jetzt öffnen" });
   await expect(button).toBeVisible();
-  // Blocked storage fails in the same tick as the tap.
+  // Blocked storage fails at once: the login client cannot save its state.
   await page.evaluate(() => {
-    window.sessionStorage.getItem = () => {
+    window.sessionStorage.setItem = () => {
       throw new Error("blocked");
     };
   });
