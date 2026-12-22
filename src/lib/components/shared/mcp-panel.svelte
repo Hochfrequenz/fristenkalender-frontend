@@ -107,9 +107,34 @@
     aria-label={LABEL}
     hidden={!open}
     class="fixed inset-x-4 top-16 z-30 space-y-3 rounded-lg border border-fristenkalender_tone bg-white p-3 shadow-lg
-      mcppanel:absolute mcppanel:inset-x-auto mcppanel:right-0 mcppanel:top-full mcppanel:mt-2 mcppanel:w-[26rem]"
+      max-h-[calc(100dvh-5rem)] overflow-y-auto scroll-pt-11
+      mcppanel:absolute mcppanel:inset-x-auto mcppanel:right-0 mcppanel:top-full mcppanel:mt-2 mcppanel:w-[26rem]
+      mcppanel:max-h-none mcppanel:overflow-visible"
   >
-    <div class="flex items-center gap-3">
+    <!-- Below md the panel can lie on its own control, so it needs a way to close it. Sticky: it
+         stays when the panel scrolls. Sizes in px, so that enlarged text leaves room. -->
+    <div class="sticky -top-3 -my-3 flex justify-end bg-white mcppanel:hidden">
+      <button
+        type="button"
+        aria-label="Schließen"
+        on:click={closeToButton}
+        class="flex h-[44px] w-[44px] items-center justify-center rounded-full text-black/70
+          focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fristenkalender_tone"
+      >
+        <svg
+          class="h-[20px] w-[20px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+    <div class="flex items-center gap-3 mcppanel:!mt-0">
       <code class="min-w-0 flex-1 break-all font-mono text-xs text-black/80">
         {own.mcpUrl}
       </code>

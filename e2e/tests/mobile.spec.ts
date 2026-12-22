@@ -489,6 +489,100 @@ test("calendar header: Escape closes the MCP dialog first, then the menu", async
   await expect(menu).toBeFocused();
 });
 
+// MCP panel: below md it spans the screen and can lie on its own control.
+async function openMcpPanel(page: Page, path: string) {
+  await page.route("**/api/**", (route) => route.fulfill({ json: [] }));
+  await page.goto(path);
+  if (path === CALENDAR) {
+    await page.getByRole("button", { name: "Menü" }).tap();
+  }
+  const control = page.getByRole("button", { name: "Mit KI-Agent verbinden" });
+  await control.tap();
+  const dialog = page.getByRole("dialog", { name: "Mit KI-Agent verbinden" });
+  await expect(dialog).toBeVisible();
+  return {
+    control,
+    dialog,
+    close: dialog.getByRole("button", { name: "Schließen" }),
+  };
+}
+
+// Everything in the panel can be brought on screen and hit.
+async function expectPanelReachable(dialog: Locator) {
+  const items = await dialog.locator("button, a").all();
+  expect(items.length).toBeGreaterThanOrEqual(8);
+  for (const item of items) {
+    await item.scrollIntoViewIfNeeded();
+    await expectTappable(item);
+  }
+}
+
+for (const viewport of [...PHONES, { width: 320, height: 568 }]) {
+  for (const path of [CALENDAR, "/werktage/"]) {
+    test(`MCP panel: closed by tap on ${path.split("?")[0]} at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      const { control, dialog, close } = await openMcpPanel(page, path);
+
+      await expectTappable(close);
+      const box = (await close.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await expectPanelReachable(dialog);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
+
+      await close.tap();
+      await expect(dialog).toBeHidden();
+      await expect(control).toHaveAttribute("aria-expanded", "false");
+      await expect(control).toBeFocused();
+
+      await control.tap();
+      await expect(dialog).toBeVisible();
+    });
+  }
+}
+
+// Little height and enlarged text: the panel scrolls, the close button stays.
+// The calendar page itself is wider than 320 px with such text, hence /werktage/ there.
+for (const { width, height, path } of [
+  { width: 667, height: 375, path: CALENDAR },
+  { width: 320, height: 568, path: "/werktage/" },
+]) {
+  test(`MCP panel: text at 200 % at ${width}x${height}, all reachable`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => {
+      document.addEventListener("DOMContentLoaded", () => {
+        document.documentElement.style.fontSize = "200%";
+      });
+    });
+    const { dialog, close } = await openMcpPanel(page, path);
+
+    await expectPanelReachable(dialog);
+    await dialog.getByRole("link", { name: "Einrichten →" }).focus();
+    await dialog.evaluate((e) => (e.scrollTop = e.scrollHeight));
+    await expectTappable(close);
+    await close.tap();
+    await expect(dialog).toBeHidden();
+  });
+}
+
+test("MCP panel: no close button from 768 px", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.route("**/api/**", (route) => route.fulfill({ json: [] }));
+  await page.goto(CALENDAR);
+  await page.getByRole("button", { name: "Mit KI-Agent verbinden" }).tap();
+  const dialog = page.getByRole("dialog", { name: "Mit KI-Agent verbinden" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Schließen" })).toBeHidden();
+});
+
 for (const viewport of [
   { width: 767, height: 900 },
   { width: 768, height: 1024 },
