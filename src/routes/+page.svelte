@@ -11,8 +11,26 @@
 
   // On small phones the message could otherwise end up outside the visible part
   // of the section: bring it into view together with the button to try again.
+  // Fonts that arrive later reflow the card, and the footer takes height from the section once
+  // it has loaded the versions: follow both until the user scrolls.
   function bringIntoView(message: HTMLElement) {
-    message.parentElement?.scrollIntoView({ block: "nearest" });
+    const block = message.parentElement!;
+    const section = message.closest("section")!;
+    const observer = new window.ResizeObserver(() =>
+      block.scrollIntoView({ block: "nearest" }),
+    );
+    const stop = () => observer.disconnect();
+    observer.observe(section);
+    observer.observe(section.firstElementChild!);
+    section.addEventListener("touchstart", stop, { passive: true });
+    section.addEventListener("wheel", stop, { passive: true });
+    return {
+      destroy() {
+        stop();
+        section.removeEventListener("touchstart", stop);
+        section.removeEventListener("wheel", stop);
+      },
+    };
   }
 
   // A login message belongs to this visit. Cleared on leaving, not on mount: a failed return

@@ -151,11 +151,38 @@ for (const viewport of PHONES) {
         redirects++;
         await route.fulfill({ status: 204 });
       });
+      // The web fonts reflow the card, and the two versions make the footer grow.
+      // Hold them back until the message is there, so that both always come after
+      // the scrolling. The long API tag grows the footer by several lines, more
+      // than the spare room below the button with any font.
+      const apiTag = "v9.9.9 with a long build label";
+      let sendLateContent = () => {};
+      const messageShown = new Promise<void>((resolve) => {
+        sendLateContent = resolve;
+      });
+      await page.route("**/*.ttf", async (route) => {
+        await messageShown;
+        await route.continue();
+      });
+      await page.route(
+        (url) => ["/version", "/version.json"].includes(url.pathname),
+        async (route) => {
+          await messageShown;
+          await route.fulfill({
+            json: { version_tag: "v9.9.8", tag: apiTag },
+            headers: { "access-control-allow-origin": "*" },
+          });
+        },
+      );
       await page.goto(LANDING_URL + query);
 
       const button = page.getByRole("button", { name: "Jetzt öffnen" });
       const alert = page.getByRole("alert");
       await expect(alert).toHaveText(RETURN_FAILED);
+      sendLateContent();
+      await expect(page.getByText("v9.9.8")).toBeVisible();
+      await expect(page.getByText(`(API: ${apiTag})`)).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
       await expect(alert).toBeInViewport({ ratio: 1 });
       await expect(button).toBeInViewport({ ratio: 1 });
       expect(page.url()).toBe(LANDING_URL);
