@@ -1,3 +1,5 @@
+import type { Locator, Page } from "@playwright/test";
+
 import { expect, test } from "../fixtures/test-fixtures";
 
 // Phone-width checks (project "phone"). "No sideways scroll" alone proves nothing
@@ -350,3 +352,144 @@ test("login that cannot start at once: a second tap shows the message anew", asy
   // Gone long enough to be painted.
   expect(shownAt - removedAt).toBeGreaterThanOrEqual(100);
 });
+
+// Calendar header: below md, Download, MCP and Abmelden sit behind "Menü".
+const CALENDAR = "/fristenkalender/?jahr=2026&monat=dezember";
+
+async function openCalendar(page: Page) {
+  await page.route("**/api/**", (route) => route.fulfill({ json: [] }));
+  await page.goto(CALENDAR);
+  await expect(page.locator("#month-select")).toBeVisible();
+}
+
+// Inside the viewport and not covered: a tap on its centre hits it.
+async function expectTappable(control: Locator) {
+  await expect(control).toBeInViewport({ ratio: 1 });
+  await control.click({ trial: true });
+}
+
+for (const viewport of PHONES) {
+  test(`calendar header: menu at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openCalendar(page);
+    const header = page.locator("header");
+    const menu = header.getByRole("button", { name: "Menü" });
+    const download = header.getByRole("button", {
+      name: /Download/,
+      includeHidden: true,
+    });
+    const mcp = header.getByRole("button", {
+      name: "Mit KI-Agent verbinden",
+      includeHidden: true,
+    });
+    const logout = header.getByRole("button", {
+      name: "Abmelden",
+      includeHidden: true,
+    });
+    const items = [download, mcp, logout];
+    const expectClosed = async () => {
+      await expect(menu).toHaveAttribute("aria-expanded", "false");
+      for (const item of items) await expect(item).toBeHidden();
+    };
+
+    for (const control of [
+      header.locator('a[title="landingpage"]'),
+      menu,
+      page.locator("#year-select"),
+      page.locator("#month-select"),
+      page.locator("#type-select"),
+    ]) {
+      await expectTappable(control);
+    }
+    await expectClosed();
+    // Closed content is not reachable with the keyboard either.
+    await download.evaluate((e) => (e as HTMLElement).focus());
+    await expect(download).not.toBeFocused();
+
+    await menu.tap();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    for (const item of items) await expectTappable(item);
+    const [d, m, l] = await Promise.all(
+      items.map(async (item) => (await item.boundingBox())!),
+    );
+    expect(m.x).toBeGreaterThanOrEqual(d.x + d.width);
+    expect(l.x).toBeGreaterThanOrEqual(m.x + m.width);
+
+    await menu.tap();
+    await expectClosed();
+
+    await menu.tap();
+    await page.keyboard.press("Escape");
+    await expectClosed();
+    await expect(menu).toBeFocused();
+
+    // Choosing a month navigates.
+    await menu.tap();
+    await page.locator("#month-select").selectOption("03");
+    await expectClosed();
+
+    // Hidden, not removed: the download cooldown survives closing the menu.
+    await menu.tap();
+    await download.tap();
+    await expect(download).toBeDisabled();
+    await menu.tap();
+    await menu.tap();
+    await expect(download).toBeDisabled();
+  });
+}
+
+test("calendar header: Escape closes the MCP dialog first, then the menu", async ({
+  page,
+}) => {
+  await openCalendar(page);
+  const menu = page.getByRole("button", { name: "Menü" });
+  const mcp = page.getByRole("button", { name: "Mit KI-Agent verbinden" });
+  const dialog = page.getByRole("dialog", { name: "Mit KI-Agent verbinden" });
+  await menu.tap();
+  await mcp.tap();
+  await expectTappable(dialog.getByRole("link", { name: "Einrichten →" }));
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(mcp).toBeFocused();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+
+  await page.keyboard.press("Escape");
+  await expect(mcp).toBeHidden();
+  await expect(menu).toBeFocused();
+});
+
+for (const viewport of [
+  { width: 767, height: 900 },
+  { width: 768, height: 1024 },
+  { width: 1000, height: 700 },
+  { width: 1100, height: 700 },
+]) {
+  test(`calendar header: nothing clipped at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openCalendar(page);
+    const menu = page.getByRole("button", { name: "Menü" });
+    if (viewport.width < 768) await menu.tap();
+    else await expect(menu).toBeHidden();
+
+    for (const control of [
+      page.locator("#year-select"),
+      page.locator("#month-select"),
+      page.locator("#type-select"),
+      page.getByRole("button", { name: /Download/ }),
+      page.getByRole("button", { name: "Mit KI-Agent verbinden" }),
+      page.getByRole("button", { name: "Abmelden" }),
+    ]) {
+      await expectTappable(control);
+    }
+    expect(
+      await page
+        .locator("header")
+        .evaluate((e) => e.scrollWidth - e.clientWidth),
+    ).toBe(0);
+  });
+}
