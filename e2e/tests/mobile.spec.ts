@@ -531,10 +531,8 @@ for (const viewport of [...PHONES, { width: 320, height: 568 }]) {
       expect(box.height).toBeGreaterThanOrEqual(44);
       await expectPanelReachable(dialog);
       expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth - window.innerWidth,
-        ),
-      ).toBeLessThanOrEqual(0);
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(viewport.width);
 
       await close.tap();
       await expect(dialog).toBeHidden();
@@ -691,15 +689,18 @@ const nestedScrollers = (page: Page) =>
       .map((e) => `${e.tagName}.${e.getAttribute("class")}`),
   );
 
+// Under isMobile window.innerWidth grows with the page: compare with the configured width.
 const outsideSideways = (page: Page) =>
-  page.evaluate(() =>
-    [...document.querySelectorAll("a, button, select, input")]
-      .filter((e) => !e.closest(".fixed") && e.getClientRects().length > 0)
-      .filter((e) => {
-        const box = e.getBoundingClientRect();
-        return box.left < 0 || box.right > window.innerWidth;
-      })
-      .map((e) => e.outerHTML.slice(0, 80)),
+  page.evaluate(
+    (width) =>
+      [...document.querySelectorAll("a, button, select, input")]
+        .filter((e) => !e.closest(".fixed") && e.getClientRects().length > 0)
+        .filter((e) => {
+          const box = e.getBoundingClientRect();
+          return box.left < 0 || box.right > width;
+        })
+        .map((e) => e.outerHTML.slice(0, 80)),
+    page.viewportSize()!.width,
   );
 
 for (const viewport of PHONES) {
@@ -1186,13 +1187,15 @@ for (const viewport of [...PHONES, { width: 767, height: 900 }]) {
     expect(
       await legalFooter(page)
         .locator("*")
-        .evaluateAll((elements) =>
-          elements
-            .filter((e) => {
-              const box = e.getBoundingClientRect();
-              return box.left < 0 || box.right > window.innerWidth;
-            })
-            .map((e) => e.outerHTML.slice(0, 80)),
+        .evaluateAll(
+          (elements, width) =>
+            elements
+              .filter((e) => {
+                const box = e.getBoundingClientRect();
+                return box.left < 0 || box.right > width;
+              })
+              .map((e) => e.outerHTML.slice(0, 80)),
+          viewport.width,
         ),
     ).toEqual([]);
     await expectFooterLinksTappable(page);
