@@ -4,6 +4,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # @types/node follows the Node runtime (22 in CI, Docker and engines); bump the major
+      # together with the runtime, not on its own.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "build(deps): "
     reviewers:
@@ -18,3 +23,9 @@ updates:
     reviewers:
       - "OLILHR"
       - "@Hochfrequenz/frontend-developers-review-team"
+
+  # Keep git submodules up to date
+  - package-ecosystem: "gitsubmodule"
+    directory: "/"
+    schedule:
+      interval: "weekly"

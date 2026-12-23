@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "$lib/config/api";
+import { API_BASE_URL } from "#lib/config/api.ts";
 
 export async function downloadCalendar(year: number): Promise<void> {
   try {

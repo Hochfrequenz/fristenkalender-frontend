@@ -1,49 +1,105 @@
 <script lang="ts">
-  import "$src/app.scss";
+  import "#src/app.scss";
 
   import { onMount } from "svelte";
+  import { toStore } from "svelte/store";
 
+  import { initUmami } from "#lib/analytics/umami.ts";
+  import { Footer } from "#lib/components/index.ts";
+  import auth from "#src/auth/authService.ts";
+  import { isAuthenticated } from "#src/store.ts";
   import { goto } from "$app/navigation";
-  import { base } from "$app/paths";
-  import { page } from "$app/stores";
-  import { Footer } from "$lib/components";
-  import auth from "$src/auth/authService";
-  import { isAuthenticated } from "$src/store";
+  import { resolve } from "$app/paths";
+  import { page } from "$app/state";
 
-  const exposedEndpoints = [`${base}/`, `${base}/version/`];
+  const exposedEndpoints: string[] = [
+    resolve("/"),
+    resolve("version/"),
+    resolve("mcp-info/"),
+    // Opt-out page of the reach measurement: must be reachable without a login.
+    // Without a website ID it redirects to the start page itself.
+    resolve("reichweitenmessung/"),
+    // Old path: kept so a logged-out visitor reaches the redirect to /mcp-info/.
+    resolve("mcp-integration/"),
+  ];
+
+  // Until the session is known, $isAuthenticated is false for everyone: without this gate the
+  // guard below sends logged-in users to the landing page and drops their deep link.
+  let isLoading = true;
+
+  // `$app/state` is rune-based, which the legacy `$:` block below does not track; as a store, the
+  // guard re-runs on every navigation like it did with the `$app/stores` page store. Track the URL
+  // object, not its pathname: kit assigns a new URL on every navigation, while a pathname store would
+  // stay silent on query-only navigations (e.g. the calendar's own goto on mount cancelling the redirect).
+  const currentUrl = toStore(() => page.url);
+
+  function sendToLandingPage() {
+    const { pathname, search, hash } = window.location;
+    if (pathname !== resolve("/")) {
+      auth.rememberReturnTo(pathname + search + hash);
+    }
+    goto(resolve("/"));
+  }
 
   onMount(async () => {
-    await auth.createClient();
+    // No-op unless APP_UMAMI_WEBSITE_ID is set (see src/lib/analytics/umami.ts).
+    initUmami();
 
-    if (
-      window.location.search.includes("code=") ||
-      window.location.search.includes("state=")
-    ) {
-      await auth.handleRedirectCallback();
-      window.history.replaceState({}, document.title, window.location.pathname);
+    let returnTo: string | undefined;
+    try {
+      await auth.createClient();
+
+      if (
+        window.location.search.includes("code=") ||
+        window.location.search.includes("state=")
+      ) {
+        returnTo = await auth.handleRedirectCallback();
+        window.history.replaceState(
+          {},
+          document.title,
+          window.location.pathname,
+        );
+      }
+
+      await auth.checkAuth();
+    } catch (e) {
+      // A failed auth init counts as logged out: the guard still protects private routes, and
+      // public pages render instead of hanging on "Loading...".
+      console.error(e);
+    } finally {
+      isLoading = false;
     }
 
-    await auth.checkAuth();
+    if (returnTo && $isAuthenticated) {
+      // SvelteKit 3 rejects goto() to a path without a route; stay on the current page then.
+      await goto(returnTo, { replace: true }).catch(console.error);
+    }
 
     isAuthenticated.subscribe((value: boolean) => {
-      const isExposedEndpoint = exposedEndpoints.includes($page.url.pathname);
-      if (!value && !isExposedEndpoint) {
-        goto(`${base}/`);
+      const isExposedEndpoint = exposedEndpoints.includes(page.url.pathname);
+      if (!value && !isLoading && !isExposedEndpoint) {
+        sendToLandingPage();
       }
     });
   });
 
   $: {
-    const isExposedEndpoint = exposedEndpoints.includes($page.url.pathname);
-    if (!$isAuthenticated && !isExposedEndpoint) {
-      goto(`${base}/`);
+    const isExposedEndpoint = exposedEndpoints.includes($currentUrl.pathname);
+    if (!$isAuthenticated && !isLoading && !isExposedEndpoint) {
+      sendToLandingPage();
     }
   }
 </script>
 
 <div class="flex flex-col h-screen overflow-hidden">
   <main class="flex-grow flex flex-col min-h-0">
-    <slot />
+    {#if isLoading}
+      <div class="flex flex-grow items-center justify-center">
+        <p>Loading...</p>
+      </div>
+    {:else}
+      <slot />
+    {/if}
   </main>
   <Footer />
 </div>
