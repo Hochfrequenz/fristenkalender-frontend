@@ -49,14 +49,16 @@
   });
 </script>
 
-<footer class="flex items-center {background} px-3 py-2 z-[60]">
+<footer
+  class="flex flex-col md:flex-row items-center {background} px-3 py-2 z-[60]"
+>
   <div class="flex-none">
     <a href="https://hochfrequenz.de" title="landingpage">
       <IconLogo />
     </a>
   </div>
 
-  <div class="flex-1 flex justify-center">
+  <div class="w-full md:w-auto md:flex-1 flex justify-center">
     <div class="flex items-center text-sm text-black/70 space-x-1 text-center">
       <p class="flex items-center flex-wrap justify-center">
         © {currentYear}
@@ -149,5 +151,5 @@
   </div>
 
   <!-- to compensate the padding caused by the logo on the left -->
-  <div class="flex-none w-[160px]"></div>
+  <div class="hidden md:block flex-none w-[160px]"></div>
 </footer>
