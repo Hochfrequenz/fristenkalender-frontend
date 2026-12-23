@@ -107,9 +107,9 @@
     aria-label={LABEL}
     hidden={!open}
     class="fixed inset-x-4 top-16 z-30 space-y-3 rounded-lg border border-fristenkalender_tone bg-white p-3 shadow-lg
-      max-h-[calc(100dvh-5rem)] overflow-y-auto scroll-pt-11
+      max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain scroll-pt-11
       mcppanel:absolute mcppanel:inset-x-auto mcppanel:right-0 mcppanel:top-full mcppanel:mt-2 mcppanel:w-[26rem]
-      mcppanel:max-h-none mcppanel:overflow-visible"
+      mcppanel:max-h-none mcppanel:overflow-visible mcppanel:overscroll-auto"
   >
     <!-- Below md the panel can lie on its own control, so it needs a way to close it. Sticky: it
          stays when the panel scrolls. Sizes in px, so that enlarged text leaves room. -->
