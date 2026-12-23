@@ -9,13 +9,14 @@
     McpPanel,
   } from "#lib/components/index.ts";
   import type { MonthValue } from "#lib/types/calendar-month.ts";
+  import type { TypeValue } from "#lib/types/calendar-type.ts";
   import { beforeNavigate } from "$app/navigation";
   import { resolve } from "$app/paths";
 
   export let background = "bg-fristenkalender_primary";
   export let selectedYear: number;
   export let selectedMonth: MonthValue;
-  export let selectedType: string;
+  export let selectedType: TypeValue;
 
   // Below md, Download, MCP and Abmelden sit in a menu; the selects stay in the header.
   let menuOpen = false;
