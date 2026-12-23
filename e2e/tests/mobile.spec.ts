@@ -524,8 +524,12 @@ for (const viewport of [
 
 // Below md the page scrolls as a document. Scrolled with a finger here: the wheel and
 // scrollIntoView also move boxes that a finger cannot.
-async function swipe(page: Page, from: number, to: number) {
-  const x = page.viewportSize()!.width / 2;
+async function swipe(
+  page: Page,
+  from: number,
+  to: number,
+  x = page.viewportSize()!.width / 2,
+) {
   const cdp = await page.context().newCDPSession(page);
   const touch = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
     cdp.send("Input.dispatchTouchEvent", {
@@ -908,6 +912,172 @@ test("Glossar box: does not cover the table on a desktop, button unchanged", asy
   expect([button.x, button.width]).toEqual([24, 36]);
 });
 
+// The open drawer below md: inside the screen, and scrolled inside itself where it is too high.
+const SMALL_PHONE = { width: 320, height: 568 };
+
+const glossary = (page: Page) => {
+  const lastRow = page.getByRole("cell", { name: "ÜNB", exact: true });
+  return {
+    open: page.getByRole("button", { name: "Open glossary" }),
+    close: page.getByRole("button", { name: "Close glossary" }),
+    lastRow,
+    // The element that is as wide as the drawer and scrolls.
+    panel: lastRow.locator(
+      "xpath=ancestor::div[contains(@class,'rounded-r-lg')][1]",
+    ),
+  };
+};
+
+// Waits for the slide-in; then the whole drawer and its button are on the screen.
+async function expectDrawerInside(page: Page) {
+  const { panel, close } = glossary(page);
+  const { width, height } = page.viewportSize()!;
+  await expect(async () => {
+    for (const locator of [panel, close]) {
+      const box = (await locator.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+    }
+    expect((await panel.boundingBox())!.x).toBe(0);
+    expect(await uncovered(close)).toBe(true);
+  }).toPass({ timeout: 5000 });
+}
+
+async function expectDrawerClosed(page: Page) {
+  const { panel, open } = glossary(page);
+  await expect(open).toBeVisible();
+  await expect(async () => {
+    const box = (await panel.boundingBox())!;
+    expect(box.x + box.width).toBeCloseTo(40, 0);
+  }).toPass({ timeout: 5000 });
+}
+
+// Swipes inside the drawer until its last row is reached.
+async function swipeDrawerToEnd(page: Page) {
+  const { panel } = glossary(page);
+  const box = (await panel.boundingBox())!;
+  const left = () =>
+    panel.evaluate((e) => e.scrollHeight - e.clientHeight - e.scrollTop);
+  await expect(async () => {
+    if ((await left()) >= 1) {
+      await swipe(page, box.y + box.height * 0.8, box.y + box.height * 0.2);
+    }
+    expect(await left()).toBeLessThan(1);
+  }).toPass({ timeout: 10000 });
+}
+
+for (const viewport of [
+  ...PHONES,
+  SMALL_PHONE,
+  // Short landscape and the widest window below md.
+  { width: 667, height: 375 },
+  { width: 767, height: 900 },
+]) {
+  const size = `${viewport.width}x${viewport.height}`;
+
+  for (const where of ["top", "end"] as const) {
+    test(`Glossar drawer: inside the screen and readable to the last row at the ${where} of the page at ${size}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openPage(page, CALENDAR);
+      if (where === "end") await swipeToEnd(page);
+      const before = await scrolled(page);
+      const { open, close, panel, lastRow } = glossary(page);
+
+      await tapHere(page, open);
+      await expectDrawerInside(page);
+      // No text is cut off at the side.
+      expect(await panel.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(
+        0,
+      );
+      const firstRow = panel.getByRole("cell", { name: "1 WT", exact: true });
+      await expect(firstRow).toBeInViewport({ ratio: 1 });
+      expect(await uncovered(firstRow)).toBe(true);
+
+      await swipeDrawerToEnd(page);
+      await expect(lastRow).toBeInViewport({ ratio: 1 });
+      expect(await uncovered(lastRow)).toBe(true);
+      // Swiping on at the drawer's end leaves the page behind it where it is.
+      if (await panel.evaluate((e) => e.scrollHeight > e.clientHeight)) {
+        const box = (await panel.boundingBox())!;
+        await swipe(page, box.y + box.height * 0.8, box.y + box.height * 0.2);
+        await swipe(page, box.y + box.height * 0.2, box.y + box.height * 0.8);
+        await swipe(page, box.y + box.height * 0.2, box.y + box.height * 0.8);
+        await expect.poll(() => panel.evaluate((e) => e.scrollTop)).toBe(0);
+        await swipe(page, box.y + box.height * 0.2, box.y + box.height * 0.8);
+        await swipeDrawerToEnd(page);
+      }
+      expect(await scrolled(page)).toBe(before);
+
+      await tapHere(page, close);
+      await expectDrawerClosed(page);
+      // Closed, it is back at its start: the label is in the strip.
+      expect(await panel.evaluate((e) => e.scrollTop)).toBe(0);
+    });
+  }
+
+  test(`Glossar drawer: both buttons are 40 px, mouse and keyboard at ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    const { open, close } = glossary(page);
+    const expectSize = async (button: Locator) => {
+      const box = (await button.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(40);
+      expect(box.height).toBeGreaterThanOrEqual(40);
+    };
+
+    await expectSize(open);
+    await open.click();
+    await expectDrawerInside(page);
+    await expectSize(close);
+    await close.click();
+    await expectDrawerClosed(page);
+
+    await open.focus();
+    await page.keyboard.press("Enter");
+    await expectDrawerInside(page);
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expectDrawerClosed(page);
+  });
+}
+
+test("Glossar drawer: a swipe on the closed strip scrolls the page, not the drawer", async ({
+  page,
+}) => {
+  await page.setViewportSize(SMALL_PHONE);
+  await openPage(page, CALENDAR);
+  const { panel } = glossary(page);
+  const box = (await panel.boundingBox())!;
+  await swipe(page, box.y + 200, box.y + 20, 10);
+  await expect.poll(() => scrolled(page)).toBeGreaterThan(0);
+  expect(await panel.evaluate((e) => e.scrollTop)).toBe(0);
+});
+
+test("Glossar drawer: 500 px wide, button unchanged from 768 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await openPage(page, CALENDAR);
+  const { open, close, panel } = glossary(page);
+  await open.click();
+  await expect.poll(async () => (await panel.boundingBox())!.x).toBe(0);
+  expect((await panel.boundingBox())!.width).toBe(500);
+  // Away from the button, and polled: its hover scale takes a moment to run out.
+  await page.mouse.move(700, 20);
+  await expect
+    .poll(async () => {
+      const button = (await close.boundingBox())!;
+      return [button.x, button.width];
+    })
+    .toEqual([484, 36]);
+});
+
 // The legal footer: stacked below md (logo above the text), a row from md.
 const legalFooter = (page: Page) =>
   page.locator("footer", {
@@ -923,9 +1093,8 @@ async function expectFooterLinksTappable(page: Page) {
 
 const boxesOfFooter = async (page: Page) => ({
   footer: (await legalFooter(page).boundingBox())!,
-  logo: (await legalFooter(page)
-    .locator('a[title="landingpage"]')
-    .boundingBox())!,
+  // The image itself: a margin on it would not move the link's box.
+  logo: (await legalFooter(page).getByRole("img").first().boundingBox())!,
   text: (await legalFooter(page).locator("p").boundingBox())!,
 });
 

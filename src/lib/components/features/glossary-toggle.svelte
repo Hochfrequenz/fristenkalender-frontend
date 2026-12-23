@@ -2,25 +2,37 @@
   import { asset } from "$app/paths";
 
   let isOpen = false;
+  let panel: HTMLDivElement;
 
   function toggleSidebar() {
     isOpen = !isOpen;
+    // Below md the drawer scrolls; closed, its label has to be in the strip again.
+    if (!isOpen) panel.scrollTop = 0;
   }
 </script>
 
 <!-- The box is as wide as the drawer, also while that is shifted out of the screen: only the
-  drawer and its button take touches and clicks. -->
+  drawer and its button take touches and clicks. Below md the open drawer lies above header and
+  footer, so that none of its rows is covered, and is centred so that it fits short screens. -->
 <div
-  class="pointer-events-none fixed left-0 top-1/2 -translate-y-1/2 flex z-50 h-[500px]"
+  class="pointer-events-none fixed left-0 top-1/2 -translate-y-1/2 flex h-[500px] {isOpen
+    ? 'z-[70] md:z-50'
+    : 'z-50'}"
 >
-  <div class="relative">
+  <div class="relative self-center md:self-auto">
     <div
       class="flex transition-transform duration-300 ease-in-out"
       class:translate-x-0={isOpen}
       class:-translate-x-[calc(100%-2.5rem)]={!isOpen}
     >
+      <!-- No max-md: variants here: Tailwind drops them because the screens mix px and rem.
+        Below md no wider and higher than the screen: it scrolls inside itself, with its own
+        background (the one below does not scroll along). Closed, it must not scroll. -->
       <div
-        class="pointer-events-auto w-90 relative shadow-lg p-3 rounded-r-lg h-full min-h-fit w-[500px] overflow-y-auto"
+        bind:this={panel}
+        class="pointer-events-auto w-90 relative shadow-lg p-3 rounded-r-lg h-full w-[calc(100vw-3rem)] max-w-[500px] max-h-[calc(100dvh-6rem)] bg-fristenkalender_primary md:w-[500px] md:max-w-none md:max-h-none md:min-h-fit md:bg-transparent {isOpen
+          ? 'overflow-y-auto overscroll-contain md:overscroll-auto'
+          : 'overflow-hidden md:overflow-y-auto'}"
       >
         <div
           class="absolute top-1/2 -translate-y-1/2 transition-opacity duration-300 right-4 z-20"
@@ -46,48 +58,88 @@
           class:opacity-0={!isOpen}
           class:opacity-100={isOpen}
         >
-          <div class="p-4 h-full flex items-center">
-            <table class="w-full">
+          <div class="px-0 py-4 md:px-4 h-full flex items-center">
+            <!-- Below md long words are hyphenated; "anywhere" only where that is not enough. -->
+            <table
+              lang="de"
+              class="w-full hyphens-auto [overflow-wrap:anywhere] md:hyphens-manual md:[overflow-wrap:normal]"
+            >
               <tbody>
                 <tr>
-                  <td class="py-2 pr-4 align-top font-medium">1 WT</td>
+                  <td
+                    class="py-2 pr-2 md:pr-4 align-top font-medium whitespace-nowrap md:whitespace-normal"
+                  >
+                    1 WT
+                  </td>
                   <td class="py-2">1. Werktag im Monat (nach BDEW)</td>
                 </tr>
                 <tr>
-                  <td class="py-2 pr-4 align-top font-medium">3LWT</td>
+                  <td
+                    class="py-2 pr-2 md:pr-4 align-top font-medium whitespace-nowrap md:whitespace-normal"
+                  >
+                    3LWT
+                  </td>
                   <td class="py-2">3. letzter Werktag im Monat (nach BDEW)</td>
                 </tr>
                 <tr>
-                  <td class="py-2 pr-4 align-top font-medium">MaBiS</td>
+                  <td
+                    class="py-2 pr-2 md:pr-4 align-top font-medium whitespace-nowrap md:whitespace-normal"
+                  >
+                    MaBiS
+                  </td>
                   <td class="py-2">
                     Marktregeln für die Durchführung der Bilanzkreisabrechnung
                     Strom
                   </td>
                 </tr>
                 <tr>
-                  <td class="py-2 pr-4 align-top font-medium">GPKE</td>
+                  <td
+                    class="py-2 pr-2 md:pr-4 align-top font-medium whitespace-nowrap md:whitespace-normal"
+                  >
+                    GPKE
+                  </td>
                   <td class="py-2">
                     Geschäftsprozesse zur Kundenbelieferung mit Elektrizität
                   </td>
                 </tr>
                 <tr>
-                  <td class="py-2 pr-4 align-top font-medium">GeLi Gas</td>
+                  <td
+                    class="py-2 pr-2 md:pr-4 align-top font-medium whitespace-nowrap md:whitespace-normal"
+                  >
+                    GeLi Gas
+                  </td>
                   <td class="py-2">Geschäftsprozesse Lieferantenwechsel Gas</td>
                 </tr>
                 <tr>
-                  <td class="py-2 pr-4 align-top font-medium">KOV</td>
+                  <td
+                    class="py-2 pr-2 md:pr-4 align-top font-medium whitespace-nowrap md:whitespace-normal"
+                  >
+                    KOV
+                  </td>
                   <td class="py-2">Kooperationsvereinbarung Gas</td>
                 </tr>
                 <tr>
-                  <td class="py-2 pr-4 align-top font-medium">BKV</td>
+                  <td
+                    class="py-2 pr-2 md:pr-4 align-top font-medium whitespace-nowrap md:whitespace-normal"
+                  >
+                    BKV
+                  </td>
                   <td class="py-2">Bilanzkreisverantwortlicher</td>
                 </tr>
                 <tr>
-                  <td class="py-2 pr-4 align-top font-medium">MGV</td>
+                  <td
+                    class="py-2 pr-2 md:pr-4 align-top font-medium whitespace-nowrap md:whitespace-normal"
+                  >
+                    MGV
+                  </td>
                   <td class="py-2">Marktgebietsverantwortlicher</td>
                 </tr>
                 <tr>
-                  <td class="py-2 pr-4 align-top font-medium">ÜNB</td>
+                  <td
+                    class="py-2 pr-2 md:pr-4 align-top font-medium whitespace-nowrap md:whitespace-normal"
+                  >
+                    ÜNB
+                  </td>
                   <td class="py-2">Übertragungsnetzbetreiber</td>
                 </tr>
               </tbody>
@@ -102,7 +154,7 @@
         on:click={toggleSidebar}
         class="pointer-events-auto absolute -translate-y-1/2 {isOpen
           ? 'top-1/2 -right-5'
-          : 'z-20 top-[calc(50%+4.5rem)] right-0 md:z-auto md:top-1/2 md:-right-5'} bg-fristenkalender_secondary rounded-full p-1 hover:scale-110 transition-transform duration-200"
+          : 'z-20 top-[calc(50%+4.5rem)] right-0 md:z-auto md:top-1/2 md:-right-5'} bg-fristenkalender_secondary rounded-full p-1.5 md:p-1 hover:scale-110 transition-transform duration-200"
       >
         {#if isOpen}
           <!-- toggle off -->
