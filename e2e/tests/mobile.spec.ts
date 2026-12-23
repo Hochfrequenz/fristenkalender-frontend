@@ -1781,3 +1781,28 @@ test("app pills: centred on the whole width without the Glossar and from 768 px"
   await page.setViewportSize({ width: 768, height: 1024 });
   expect(await offCentre()).toBeLessThanOrEqual(1);
 });
+
+// Keeping clear of the strip must not cost a row at the common phone widths.
+test("app pills: no more rows than without the Glossar on common phones", async ({
+  page,
+}) => {
+  const rows = async () => {
+    const tops = await Promise.all(
+      PILLS.map(async (name) => (await pill(page, name).boundingBox())!.y),
+    );
+    return new Set(tops.map(Math.round)).size;
+  };
+  const widths = [390, 393, 412, 414, 430];
+  const perWidth = async (path: string) => {
+    await openPage(page, path, []);
+    const counts: number[] = [];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 844 });
+      counts.push(await rows());
+    }
+    return counts;
+  };
+  // /werktage/ has the same pills and no Glossar.
+  const without = await perWidth("/werktage/");
+  expect(await perWidth(CALENDAR)).toEqual(without);
+});
