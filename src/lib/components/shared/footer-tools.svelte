@@ -1,8 +1,17 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   export let background = "bg-white";
 </script>
 
-<footer class="flex items-center {background}">
+<!-- Below md the calendar has the closed Glossar drawer as a 40 px strip at the left edge. With
+  the 16 px that row and pill keep anyway, pl-6 keeps every pill clear of it. Not more: each
+  further pixel costs a row of pills at more widths. -->
+<footer
+  class="flex items-center {background} {page.route.id === '/fristenkalender'
+    ? 'pl-6 md:pl-0'
+    : ''}"
+>
   <div class="flex-1 flex justify-center p-[0.5em]">
     <div
       class="flex flex-wrap items-center justify-center text-sm text-black/70 text-center"
