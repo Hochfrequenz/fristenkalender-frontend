@@ -34,7 +34,7 @@
   <div
     class="rounded-3xl bg-fristenkalender_secondary
     w-[calc(100%-2rem)] max-w-md mx-auto my-auto p-6
-    md:w-1/3 md:max-w-none md:p-12
+    md:w-1/3 md:min-w-80 md:max-w-none md:p-12
     shadow-lg
     transition-all
     duration-300
