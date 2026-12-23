@@ -206,7 +206,11 @@
         </div>
       </div>
 
-      <div aria-live="polite" class="flex flex-col gap-1">
+      <!-- The messages quote the input: a long one without a space has to wrap. -->
+      <div
+        aria-live="polite"
+        class="flex flex-col gap-1 [overflow-wrap:anywhere]"
+      >
         {#if startError}<p id="start-error" class="text-red-700">
             {startError}
           </p>{/if}
