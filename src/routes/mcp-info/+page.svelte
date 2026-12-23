@@ -144,7 +144,7 @@
     "flex text-lg border-b-2 border-fristenkalender_tone text-black/70 pb-3 mb-5 uppercase";
 </script>
 
-<section class="bg-fristenkalender_primary flex-grow overflow-y-auto">
+<section class="bg-fristenkalender_primary flex-grow md:overflow-y-auto">
   <div class="flex justify-center px-4 py-10">
     <div
       class="rounded-3xl w-full max-w-2xl min-w-0 bg-fristenkalender_secondary p-8 md:p-12

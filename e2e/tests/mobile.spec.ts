@@ -59,12 +59,32 @@ for (const viewport of PHONES) {
   });
 }
 
+// Records where the button is in every frame, also while a retry has cleared the message.
+async function watchPosition(button: Locator) {
+  await button.evaluate((element) => {
+    const seen = new Set<number>();
+    (window as unknown as { buttonTops: Set<number> }).buttonTops = seen;
+    const sample = () => {
+      seen.add(Math.round(element.getBoundingClientRect().y));
+      requestAnimationFrame(sample);
+    };
+    sample();
+  });
+  return () =>
+    button.evaluate(() => [
+      ...(window as unknown as { buttonTops: Set<number> }).buttonTops,
+    ]);
+}
+
 // Login start failures. localhost counts as logged in, so these open 127.0.0.1.
 const LANDING_URL = "http://127.0.0.1:4173/";
 const START_FAILED =
   "Die Anmeldung konnte nicht gestartet werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut.";
 
-for (const viewport of PHONES) {
+// 1280x800: there the card fits and nothing sticks, a jump shows best.
+const LOGIN_VIEWPORTS = [...PHONES, { width: 1280, height: 800 }];
+
+for (const viewport of LOGIN_VIEWPORTS) {
   test(`login that cannot start: message and retry at ${viewport.width}x${viewport.height}`, async ({
     page,
   }) => {
@@ -119,10 +139,15 @@ for (const viewport of PHONES) {
     await button.click({ trial: true });
     expect(page.url()).toBe(LANDING_URL);
 
-    // A second tap tries again: old message gone, new one shown.
+    // A second tap tries again: old message gone, new one shown. The button stays where it is.
+    // First let the footer get its late version number: it moves the page too.
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
+    const positions = await watchPosition(button);
     await button.tap();
     await expect.poll(alertsShown).toBe(2);
     await expect(alert).toBeInViewport({ ratio: 1 });
+    expect(await positions()).toHaveLength(1);
     expect(redirects).toBe(0);
 
     // A retry that works redirects to the provider and removes the message.
@@ -139,7 +164,7 @@ for (const viewport of PHONES) {
 const RETURN_FAILED =
   "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut.";
 
-for (const viewport of PHONES) {
+for (const viewport of LOGIN_VIEWPORTS) {
   for (const query of ["?error=access_denied&state=abc", "?code=x&state=y"]) {
     test(`failed login return ${query}: message at ${viewport.width}x${viewport.height}`, async ({
       page,
@@ -190,10 +215,12 @@ for (const viewport of PHONES) {
       expect(page.url()).toBe(LANDING_URL);
 
       // The button starts the login again and the message goes. The button stays put.
+      const positions = await watchPosition(button);
       await button.tap();
       await expect.poll(() => redirects).toBe(1);
       await expect(alert).toHaveCount(0);
       await expect(button).toBeInViewport({ ratio: 1 });
+      expect(await positions()).toHaveLength(1);
     });
   }
 }
@@ -211,9 +238,10 @@ test("failed login return: the user's own scroll position is kept", async ({
   const button = page.getByRole("button", { name: "Jetzt öffnen" });
   await expect(alert).toHaveText(RETURN_FAILED);
 
-  // As the keyboard or the scrollbar would: no touch and no wheel event.
-  const section = page.locator("section");
-  await section.evaluate((e) => (e.scrollTop = 0));
+  // As the keyboard or the scrollbar would: no touch and no wheel event. Below md the
+  // document scrolls, not a box in it.
+  const scrollTop = () => page.evaluate(() => window.scrollY);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.setViewportSize({ width: 360, height: 600 });
   // Two frames, so that everything that reacts to the resize has run.
   await page.evaluate(
@@ -222,12 +250,12 @@ test("failed login return: the user's own scroll position is kept", async ({
         requestAnimationFrame(() => requestAnimationFrame(done)),
       ),
   );
-  expect(await section.evaluate((e) => e.scrollTop)).toBe(0);
+  expect(await scrollTop()).toBe(0);
   await expect(alert).toBeInViewport({ ratio: 1 });
   await expect(button).toBeInViewport({ ratio: 1 });
 
   // No card text stays hidden behind them: at the end it is all above.
-  await section.evaluate((e) => (e.scrollTop = e.scrollHeight));
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const text = (await page
     .getByText("DISCLAIMER:")
     .locator("..")
@@ -493,3 +521,383 @@ for (const viewport of [
     ).toBe(0);
   });
 }
+
+// Below md the page scrolls as a document. Scrolled with a finger here: the wheel and
+// scrollIntoView also move boxes that a finger cannot.
+async function swipe(page: Page, from: number, to: number) {
+  const x = page.viewportSize()!.width / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: y === undefined ? [] : [{ x, y }],
+    });
+  await touch("touchStart", from);
+  for (let step = 1; step <= 10; step++) {
+    await touch("touchMove", from + ((to - from) * step) / 10);
+  }
+  await touch("touchEnd");
+  await cdp.detach();
+}
+
+const scrolled = (page: Page) => page.evaluate(() => window.scrollY);
+const leftToScroll = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.documentElement.scrollHeight -
+      window.innerHeight -
+      window.scrollY,
+  );
+
+async function swipeToEnd(page: Page) {
+  const { height } = page.viewportSize()!;
+  await expect(async () => {
+    await swipe(page, height * 0.8, height * 0.2);
+    expect(await leftToScroll(page)).toBeLessThan(1);
+  }).toPass({ timeout: 10000 });
+}
+
+async function swipeToTop(page: Page) {
+  const { height } = page.viewportSize()!;
+  await expect(async () => {
+    await swipe(page, height * 0.2, height * 0.8);
+    expect(await scrolled(page)).toBe(0);
+  }).toPass({ timeout: 10000 });
+}
+
+const FRISTEN = Array.from({ length: 14 }, (_, i) => ({
+  date: `2026-12-${String(i + 1).padStart(2, "0")}`,
+  label: "1WT",
+  description: "GPKE: Anmeldung",
+}));
+
+async function openPage(page: Page, url: string, fristen = FRISTEN) {
+  await page.route("**/api/**", (route) => route.fulfill({ json: fristen }));
+  await page.goto(url);
+  await expect(page.getByRole("contentinfo").first()).toBeVisible();
+  // The footer grows with its late version numbers.
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => document.fonts.ready);
+}
+
+// No box in the page that scrolls up and down by itself (the Glossar drawer lies on top).
+const nestedScrollers = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("body *")]
+      .filter(
+        (e) =>
+          /auto|scroll|hidden/.test(getComputedStyle(e).overflowY) &&
+          e.scrollHeight > e.clientHeight + 1 &&
+          !e.closest(".fixed, .sr-only, #svelte-announcer"),
+      )
+      .map((e) => `${e.tagName}.${e.getAttribute("class")}`),
+  );
+
+const outsideSideways = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("a, button, select, input")]
+      .filter((e) => !e.closest(".fixed") && e.getClientRects().length > 0)
+      .filter((e) => {
+        const box = e.getBoundingClientRect();
+        return box.left < 0 || box.right > window.innerWidth;
+      })
+      .map((e) => e.outerHTML.slice(0, 80)),
+  );
+
+for (const viewport of PHONES) {
+  test(`calendar page: rows visible, pills and footer at the end at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    const rows = page.locator("table:has(thead) tbody tr");
+    await expect(rows).toHaveCount(14);
+    expect((await rows.first().boundingBox())!.height).toBeGreaterThan(0);
+
+    const frame = (await page
+      .locator("table:has(thead)")
+      .locator("..")
+      .boundingBox())!;
+    expect(frame.x).toBe(48);
+    expect(frame.width).toBe(viewport.width - 64);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(viewport.width);
+    expect(await outsideSideways(page)).toEqual([]);
+    expect(await nestedScrollers(page)).toEqual([]);
+
+    // At most one swipe to the first row.
+    await swipe(page, viewport.height * 0.6, viewport.height * 0.3);
+    await expect(rows.first()).toBeInViewport({ ratio: 1 });
+
+    await swipeToEnd(page);
+    const impressum = page.getByRole("link", { name: "Impressum" });
+    await expect(impressum).toBeInViewport({ ratio: 1 });
+    await impressum.click({ trial: true });
+    const top = async (locator: Locator) => (await locator.boundingBox())!.y;
+    const pill = page.getByRole("link", { name: "MaKo-Prozesse", exact: true });
+    expect(await top(rows.last())).toBeLessThan(await top(pill));
+    expect(await top(pill)).toBeLessThan(await top(impressum));
+  });
+
+  test(`calendar page: empty answer is visible at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR, []);
+    await expect(
+      page.getByText("Keine Fristen für den ausgewählten Zeitraum gefunden."),
+    ).toBeInViewport({ ratio: 1 });
+  });
+
+  test(`calendar header: menu still works after scrolling at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    const menu = page.getByRole("button", { name: "Menü" });
+    const logout = page.getByRole("button", { name: "Abmelden" });
+
+    await swipeToEnd(page);
+    await expect(menu).not.toBeInViewport();
+    await swipeToTop(page);
+    await menu.tap();
+    await expectTappable(logout);
+
+    // The open menu is part of the page: it scrolls away and comes back open.
+    await swipeToEnd(page);
+    await expect(logout).not.toBeInViewport();
+    await swipeToTop(page);
+    await expectTappable(logout);
+    await menu.tap();
+    await expect(logout).toBeHidden();
+  });
+
+  test(`failed login return: message and button stay while swiping at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.addInitScript(() => {
+      window.__APP_CONFIG__ = { auth0ClientId: "test" };
+    });
+    await page.goto(`${LANDING_URL}?code=x&state=y`);
+    const alert = page.getByRole("alert");
+    const button = page.getByRole("button", { name: "Jetzt öffnen" });
+    await expect(alert).toHaveText(RETURN_FAILED);
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
+
+    const expectBoth = async () => {
+      await expect(alert).toBeInViewport({ ratio: 1 });
+      await expectTappable(button);
+    };
+    await expectBoth();
+    await swipe(page, viewport.height * 0.6, viewport.height * 0.4);
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(0);
+    await expectBoth();
+    await swipeToEnd(page);
+    await expect(page.getByRole("link", { name: "Impressum" })).toBeInViewport({
+      ratio: 1,
+    });
+  });
+
+  for (const path of ["/", CALENDAR, "/werktage/", "/mcp-info/", "/version/"]) {
+    test(`${path} scrolls as one document to its end at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openPage(page, path);
+      expect(await nestedScrollers(page)).toEqual([]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(viewport.width);
+      expect(await outsideSideways(page)).toEqual([]);
+      if ((await leftToScroll(page)) >= 1) await swipeToEnd(page);
+      await expect(
+        page.getByRole("link", { name: "Impressum" }),
+      ).toBeInViewport({ ratio: 1 });
+    });
+  }
+}
+
+// The validation messages quote the input: a long value without a space has to wrap.
+for (const viewport of PHONES) {
+  test(`/werktage/ wraps a long invalid input at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    const long = "1234567890".repeat(6);
+    await openPage(page, `/werktage/?start=${long}`);
+    await page.getByRole("textbox", { name: "Anzahl Werktage" }).fill(long);
+
+    for (const id of ["#start-error", "#tage-error"]) {
+      const message = page.locator(id);
+      await expect(message).toContainText(long);
+      expect(await message.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(
+        0,
+      );
+      const box = (await message.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(viewport.width);
+  });
+}
+
+test("calendar page: the document scrolls at 767 px, the table's box from 768 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 767, height: 900 });
+  await openPage(page, CALENDAR);
+  await swipe(page, 700, 300);
+  await expect.poll(() => scrolled(page)).toBeGreaterThan(0);
+
+  await page.setViewportSize({ width: 768, height: 900 });
+  const frame = page.locator("table:has(thead)").locator("..");
+  await expect.poll(() => leftToScroll(page)).toBe(0);
+  expect(await scrolled(page)).toBe(0);
+  expect(
+    await frame.evaluate((e) => e.scrollHeight - e.clientHeight),
+  ).toBeGreaterThan(0);
+});
+
+// The Glossar lies over the page as a fixed 500x500 px box, most of it invisible.
+// A long word, so that the table is wider than its frame and scrolls sideways.
+const WIDE_FRISTEN = FRISTEN.map((frist) => ({
+  ...frist,
+  description: "Bilanzkreisabrechnungsdatenaustausch",
+}));
+
+async function swipeLeft(page: Page, y: number) {
+  const { width } = page.viewportSize()!;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: x === undefined ? [] : [{ x, y }],
+    });
+  await touch("touchStart", width * 0.8);
+  for (let step = 1; step <= 10; step++) {
+    await touch("touchMove", width * (0.8 - 0.05 * step));
+  }
+  await touch("touchEnd");
+  await cdp.detach();
+}
+
+// Whether a finger on the middle of the element reaches it, where it is now.
+const uncovered = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return element.contains(
+      document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+    );
+  });
+
+// A tap at this very spot. locator.tap() would scroll until nothing is in the way.
+async function tapHere(page: Page, locator: Locator) {
+  const box = (await locator.boundingBox())!;
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+const PILLS = [
+  "AHB-Tabellen",
+  "Fristenkalender",
+  "Bedingungsbaum",
+  "Entscheidungsbaumdiagramme",
+  "MaKo-Prozesse",
+];
+
+for (const viewport of PHONES) {
+  test(`Glossar box: the table swipes sideways at mid-screen at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR, WIDE_FRISTEN);
+    const frame = page.locator("table:has(thead)").locator("..");
+    expect(
+      await frame.evaluate((e) => e.scrollWidth - e.clientWidth),
+    ).toBeGreaterThan(0);
+    // Rows up to the middle of the screen.
+    await swipe(page, viewport.height * 0.8, viewport.height * 0.4);
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(100);
+
+    await swipeLeft(page, viewport.height / 2);
+    await expect
+      .poll(() => frame.evaluate((e) => e.scrollLeft))
+      .toBeGreaterThan(0);
+  });
+
+  test(`Glossar box: "Werktage berechnen" takes a tap at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    await tapHere(page, page.getByRole("link", { name: "Werktage berechnen" }));
+    await expect(page).toHaveURL(/\/werktage\/$/);
+  });
+
+  test(`Glossar box: the app pills take a tap at ${viewport.width}x${viewport.height}`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize(viewport);
+    await context.route(/bedingungsbaum\.hochfrequenz\.app/, (route) =>
+      route.fulfill({ body: "" }),
+    );
+    await openPage(page, CALENDAR, []);
+    await swipeToEnd(page);
+    const pill = (name: string) =>
+      page.getByRole("link", { name, exact: true });
+    for (const name of PILLS) expect(await uncovered(pill(name))).toBe(true);
+
+    const popup = page.waitForEvent("popup");
+    await tapHere(page, pill("Bedingungsbaum"));
+    await popup;
+  });
+}
+
+// Short landscape included: there the header reaches down to the middle of the screen.
+for (const viewport of [...PHONES, { width: 667, height: 375 }]) {
+  test(`Glossar button: inside its strip, clear of the dates at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    const open = page.getByRole("button", { name: "Open glossary" });
+    const button = (await open.boundingBox())!;
+    const label = (await page.getByText("GLOSSAR").boundingBox())!;
+    const date = (await page.getByText("1. Dez 2026").first().boundingBox())!;
+
+    expect(button.x).toBeGreaterThanOrEqual(0);
+    expect(button.x + button.width).toBeLessThanOrEqual(40);
+    expect(date.x).toBeGreaterThanOrEqual(40);
+    // Below the label, not on it.
+    expect(button.y).toBeGreaterThanOrEqual(label.y + label.height);
+    await expect(open).toBeInViewport({ ratio: 1 });
+    expect(await uncovered(open)).toBe(true);
+
+    await tapHere(page, open);
+    await expect(
+      page.getByRole("button", { name: "Close glossary" }),
+    ).toHaveCount(1);
+  });
+}
+
+test("Glossar box: does not cover the table on a desktop, button unchanged", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openPage(page, CALENDAR);
+  const cell = page.getByRole("cell", { name: "3. Dez 2026", exact: true });
+  const box = (await cell.boundingBox())!;
+  // The cell lies where the closed drawer's box is.
+  expect(box.x).toBeLessThan(400);
+  expect(box.y).toBeGreaterThan(150);
+  expect(await uncovered(cell)).toBe(true);
+  // From md the button keeps its place, half outside the strip.
+  const button = (await page
+    .getByRole("button", { name: "Open glossary" })
+    .boundingBox())!;
+  expect([button.x, button.width]).toEqual([24, 36]);
+});

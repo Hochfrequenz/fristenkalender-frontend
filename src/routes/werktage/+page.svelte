@@ -131,7 +131,9 @@
   <title>Werktage berechnen</title>
 </svelte:head>
 
-<div class="flex flex-col min-h-full bg-fristenkalender_secondary relative">
+<div
+  class="flex flex-col max-md:flex-1 md:min-h-full bg-fristenkalender_secondary relative"
+>
   <header
     class="flex items-center justify-between gap-4 bg-fristenkalender_primary px-3 py-2 z-[60]"
   >
@@ -200,7 +202,11 @@
         </div>
       </div>
 
-      <div aria-live="polite" class="flex flex-col gap-1">
+      <!-- The messages quote the input: a long one without a space has to wrap. -->
+      <div
+        aria-live="polite"
+        class="flex flex-col gap-1 [overflow-wrap:anywhere]"
+      >
         {#if startError}<p id="start-error" class="text-red-700">
             {startError}
           </p>{/if}

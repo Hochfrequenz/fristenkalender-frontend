@@ -4,10 +4,10 @@
   import { FooterTools } from "#lib/components/index.ts";
 </script>
 
-<!-- Unlike the calendar, this page has no table that fills the screen: on a small screen page
-     and footer scroll together instead of the footer squeezing the page to nothing. -->
-<div class="flex flex-col h-full overflow-y-auto">
-  <main class="flex-1">
+<!-- Unlike the calendar, this page has no table that fills the screen: page and footer scroll
+     together (below md as part of the document) instead of the footer squeezing the page. -->
+<div class="flex flex-col max-md:flex-1 md:h-full md:overflow-y-auto">
+  <main class="flex-1 max-md:flex max-md:flex-col">
     <slot />
   </main>
   <FooterTools />
