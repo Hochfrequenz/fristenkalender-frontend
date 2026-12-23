@@ -18,29 +18,36 @@
   });
 </script>
 
+<!-- A full commit id or a branch name has no place to break: it wraps anywhere. -->
 <div class="p-6">
   {#if versionData}
     <div class="flex flex-col">
       <div class="flex gap-4">
-        <div class="text-black/70 font-medium">build date:</div>
-        <div class="text-black/70">
+        <div class="flex-none text-black/70 font-medium">build date:</div>
+        <div class="min-w-0 [overflow-wrap:anywhere] text-black/70">
           {new Date(versionData.build_date).toLocaleString()}
         </div>
       </div>
 
       <div class="flex gap-4">
-        <div class="text-black/70 font-medium">version:</div>
-        <div class="text-black/70">{versionData.version_tag}</div>
+        <div class="flex-none text-black/70 font-medium">version:</div>
+        <div class="min-w-0 [overflow-wrap:anywhere] text-black/70">
+          {versionData.version_tag}
+        </div>
       </div>
 
       <div class="flex gap-4">
-        <div class="text-black/70 font-medium">commit ID:</div>
-        <div class="text-black/70">{versionData.commit_id}</div>
+        <div class="flex-none text-black/70 font-medium">commit ID:</div>
+        <div class="min-w-0 [overflow-wrap:anywhere] text-black/70">
+          {versionData.commit_id}
+        </div>
       </div>
 
       <div class="flex gap-4">
-        <div class="text-black/70 font-medium">build branch:</div>
-        <div class="text-black/70">{versionData.build_branch}</div>
+        <div class="flex-none text-black/70 font-medium">build branch:</div>
+        <div class="min-w-0 [overflow-wrap:anywhere] text-black/70">
+          {versionData.build_branch}
+        </div>
       </div>
     </div>
   {/if}
