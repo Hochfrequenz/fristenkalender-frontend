@@ -1722,3 +1722,112 @@ test("glossary: the legal footer leaves the strip free after navigating to the c
   // Centred in what the 40 px strip leaves over.
   await expect.poll(left).toBe(before + 20);
 });
+
+// The closed Glossar is a 40 px strip at the left edge, in the middle of the screen. On a page
+// that does not scroll, a pill beside it cannot be moved out from under it.
+const pill = (page: Page, name: string) =>
+  page.locator("footer").getByRole("link", { name, exact: true });
+
+// Every pill: right of the strip, inside the screen, 40 px high, hit at both ends.
+async function expectPillsClear(page: Page) {
+  const { width } = page.viewportSize()!;
+  for (const name of PILLS) {
+    const link = pill(page, name);
+    await link.scrollIntoViewIfNeeded();
+    const box = (await link.boundingBox())!;
+    expect(box.x, name).toBeGreaterThanOrEqual(40);
+    expect(box.x + box.width, name).toBeLessThanOrEqual(width);
+    expect(box.height, name).toBeGreaterThanOrEqual(40);
+    expect(
+      await link.evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return [r.left + 3, r.right - 3].every((x) =>
+          e.contains(document.elementFromPoint(x, r.y + r.height / 2)),
+        );
+      }),
+      name,
+    ).toBe(true);
+  }
+}
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 480, height: 800 },
+  { width: 667, height: 900 },
+]) {
+  for (const [result, fristen] of [
+    ["an empty", []],
+    ["a short", FRISTEN.slice(0, 1)],
+  ] as const) {
+    test(`app pills: clear of the closed Glossar with ${result} result at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openPage(page, CALENDAR, [...fristen]);
+      await expectPillsClear(page);
+      // The order of ADR-0031, row by row.
+      await expect(page.locator("footer").first().getByRole("link")).toHaveText(
+        PILLS,
+      );
+    });
+  }
+}
+
+test("app pills: never under the strip at any width below md", async ({
+  page,
+}) => {
+  await openPage(page, CALENDAR, []);
+  const under: string[] = [];
+  for (let width = 320; width < 768; width += width < 753 ? 7 : 14) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const name of PILLS) {
+      const box = (await pill(page, name).boundingBox())!;
+      if (box.x < 40) under.push(`${width}: ${name}`);
+    }
+  }
+  expect(under).toEqual([]);
+});
+
+test("app pills: centred on the whole width without the Glossar and from 768 px", async ({
+  page,
+}) => {
+  // Middle of the last pill row against the middle of the screen.
+  const offCentre = async () => {
+    const boxes = await Promise.all(
+      PILLS.map(async (name) => (await pill(page, name).boundingBox())!),
+    );
+    const last = boxes.filter((box) => box.y === boxes.at(-1)!.y);
+    const middle = (last[0].x + last.at(-1)!.x + last.at(-1)!.width) / 2;
+    return Math.abs(middle - page.viewportSize()!.width / 2);
+  };
+  await openPage(page, "/werktage/");
+  expect(await offCentre()).toBeLessThanOrEqual(1);
+  await openPage(page, CALENDAR, []);
+  await page.setViewportSize({ width: 768, height: 1024 });
+  expect(await offCentre()).toBeLessThanOrEqual(1);
+});
+
+// Keeping clear of the strip must not cost a row at the common phone widths.
+test("app pills: no more rows than without the Glossar on common phones", async ({
+  page,
+}) => {
+  const rows = async () => {
+    const tops = await Promise.all(
+      PILLS.map(async (name) => (await pill(page, name).boundingBox())!.y),
+    );
+    return new Set(tops.map(Math.round)).size;
+  };
+  const widths = [390, 393, 412, 414, 430];
+  const perWidth = async (path: string) => {
+    await openPage(page, path, []);
+    const counts: number[] = [];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 844 });
+      counts.push(await rows());
+    }
+    return counts;
+  };
+  // /werktage/ has the same pills and no Glossar.
+  const without = await perWidth("/werktage/");
+  expect(await perWidth(CALENDAR)).toEqual(without);
+});
