@@ -39,24 +39,30 @@
 
 <!-- With the MCP panel open above the footer and the open Glossar drawer: the panel is inside. -->
 <header
-  class="flex flex-wrap items-center gap-x-4 gap-y-2 {background} px-3 py-2 z-[60]
+  class="flex flex-wrap items-center gap-x-4 gap-y-2 {background} px-[12px] py-2 md:px-3 z-[60]
     has-[#mcp-panel:not([hidden])]:z-[80]"
 >
   <!-- From md one unbreakable block: title and selects shrink before anything wraps. -->
   <div
-    class="flex w-full flex-wrap items-center gap-3 md:w-auto md:min-w-0 md:flex-nowrap"
+    class="flex w-full flex-wrap items-center gap-[12px] md:gap-3 md:w-auto md:min-w-0 md:flex-nowrap"
   >
-    <div class="flex-none pl-3">
+    <div class="flex-none pl-[12px] md:pl-3">
       <a
         href={resolve("/")}
         title="landingpage"
-        class="inline-flex items-center justify-center min-w-10 min-h-10 md:inline md:min-w-0 md:min-h-0"
+        class="inline-flex items-center justify-center min-w-[40px] min-h-10 md:inline md:min-w-0 md:min-h-0"
       >
         <IconSymbol size={23} />
       </a>
     </div>
 
-    <span class="min-w-0 flex-1 text-xl text-black/70 md:flex-initial">
+    <!-- Below md, with enlarged text, "Fristenkalender" at full size is wider than the room between
+      logo and menu button, and a title on a line of its own makes the header cover the closed
+      Glossar. So the title grows only as far as the screen allows, and the spacing beside it not
+      at all. At 100 % text nothing differs. -->
+    <span
+      class="min-w-0 flex-1 text-[min(1.25rem,6.5vw)] leading-[1.4] text-black/70 md:flex-initial md:text-xl"
+    >
       Digitaler Fristenkalender
     </span>
 
@@ -67,7 +73,7 @@
       aria-expanded={menuOpen}
       aria-controls="header-menu"
       on:click={() => (menuOpen = !menuOpen)}
-      class="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-fristenkalender_secondary
+      class="flex h-[44px] w-[44px] flex-none items-center justify-center rounded-full bg-fristenkalender_secondary
         text-black/70 shadow-md ring-1 ring-black/5 md:hidden"
     >
       <svg

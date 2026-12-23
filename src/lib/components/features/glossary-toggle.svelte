@@ -14,18 +14,18 @@
 <!-- The box is as wide as the drawer, also while that is shifted out of the screen: only the
   drawer and its button take touches and clicks.
 
-  On low windows (phone held sideways, zoomed browser) the desktop drawer does as below md:
-  - below 800 px of height the open drawer lies above header and footer, which would cover its
-    rows (from 800 px the 500 px drawer stays clear of them by itself);
-  - below 596 px it is also never higher than the screen minus 6rem and scrolls inside itself
-    (from 596 px that limit would not bite).
+  The open drawer lies above header and footer, which would cover its rows. It is never higher
+  than the screen minus 6rem and scrolls inside itself; at 100 % text that limit only bites
+  below 596 px of height (phone held sideways, zoomed browser). Closed, it must not scroll:
+  content higher than the drawer (enlarged text) would also move its button off the screen.
 
   Below md and 400 px of height the closed drawer sits lower, or the header would hide its label.
-  The inner min() keeps its button on the screen. -->
+  The inner min() keeps its button on the screen. From md and on low windows it sits lower only
+  with enlarged text, by 9px for every pixel of font size above 16, to clear the higher header. -->
 <div
   class="pointer-events-none fixed left-0 -translate-y-1/2 flex h-[500px] {isOpen
-    ? 'top-1/2 z-[70] md:z-50 [@media(max-height:799px)]:z-[70]'
-    : 'top-1/2 z-50 [@media(max-height:399px)]:top-[min(13rem,calc(100%-6rem))] md:[@media(max-height:399px)]:top-1/2'}"
+    ? 'top-1/2 z-[70]'
+    : 'top-1/2 z-50 [@media(max-height:399px)]:top-[min(13rem,calc(100%-6rem))] md:[@media(max-height:595px)]:top-[calc(50%+max(0px,(1rem-16px)*9))]'}"
 >
   <div
     class="relative self-center md:self-auto [@media(max-height:595px)]:self-center"
@@ -36,14 +36,13 @@
       class:-translate-x-[calc(100%-2.5rem)]={!isOpen}
     >
       <!-- No max-md: variants here: Tailwind drops them because the screens mix px and rem.
-        Below md no wider than the screen. Where the screen is low (see above) no higher either:
-        it scrolls inside itself, with its own background (the one below does not scroll along).
-        Closed, it must not scroll. -->
+        Below md no wider than the screen. It has its own background: the one below does not
+        scroll along. -->
       <div
         bind:this={panel}
-        class="pointer-events-auto w-90 relative shadow-lg p-3 rounded-r-lg h-full w-[calc(100vw-3rem)] max-w-[500px] max-h-[calc(100dvh-6rem)] bg-fristenkalender_primary md:w-[500px] md:max-w-none md:max-h-none md:min-h-fit md:bg-transparent [@media(max-height:595px)]:max-h-[calc(100dvh-6rem)] [@media(max-height:595px)]:min-h-0 [@media(max-height:595px)]:bg-fristenkalender_primary {isOpen
-          ? 'overflow-y-auto overscroll-contain md:overscroll-auto [@media(max-height:595px)]:overscroll-contain'
-          : 'overflow-hidden md:overflow-y-auto [@media(max-height:595px)]:overflow-hidden'}"
+        class="pointer-events-auto w-90 relative shadow-lg p-3 rounded-r-lg h-full w-[calc(100vw-3rem)] max-w-[500px] max-h-[calc(100dvh-6rem)] bg-fristenkalender_primary md:w-[500px] md:max-w-none {isOpen
+          ? 'overflow-y-auto overscroll-contain'
+          : 'overflow-hidden'}"
       >
         <div
           class="absolute top-1/2 -translate-y-1/2 transition-opacity duration-300 right-4 z-20"

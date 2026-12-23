@@ -118,7 +118,7 @@
       </div>
     </div>
   {:else if entries.length === 0}
-    <span class="text-lg text-transform: uppercase">
+    <span lang="de" class="text-lg uppercase hyphens-auto break-words">
       Keine Fristen für den ausgewählten Zeitraum gefunden.
     </span>
   {:else}
