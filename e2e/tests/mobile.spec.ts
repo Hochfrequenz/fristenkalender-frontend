@@ -720,6 +720,31 @@ for (const viewport of PHONES) {
   }
 }
 
+// The validation messages quote the input: a long value without a space has to wrap.
+for (const viewport of PHONES) {
+  test(`/werktage/ wraps a long invalid input at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    const long = "1234567890".repeat(6);
+    await openPage(page, `/werktage/?start=${long}`);
+    await page.getByRole("textbox", { name: "Anzahl Werktage" }).fill(long);
+
+    for (const id of ["#start-error", "#tage-error"]) {
+      const message = page.locator(id);
+      await expect(message).toContainText(long);
+      expect(await message.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(
+        0,
+      );
+      const box = (await message.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(viewport.width);
+  });
+}
+
 test("calendar page: the document scrolls at 767 px, the table's box from 768 px", async ({
   page,
 }) => {
