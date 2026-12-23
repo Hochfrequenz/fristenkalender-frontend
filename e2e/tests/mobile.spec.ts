@@ -571,6 +571,118 @@ for (const { width, height, path } of [
   });
 }
 
+// The open panel lies above the Glossar drawer and the footers.
+async function expectPanelOnTop(dialog: Locator) {
+  for (const item of await dialog.locator("button:visible, a").all()) {
+    // To the lower edge of the panel, as a finger can: scrollIntoView keeps the large scroll
+    // padding of enlarged text free and then cannot show a whole button in a low panel.
+    await item.evaluate((e) => {
+      const panel = e.closest('[role="dialog"]')!;
+      panel.scrollTop +=
+        e.getBoundingClientRect().bottom -
+        panel.getBoundingClientRect().bottom +
+        4;
+    });
+    await expectTappable(item);
+  }
+}
+
+// Below 800 px of height from 768 px, and on every phone, the open drawer lies above the header.
+for (const viewport of [
+  ...PHONES,
+  { width: 320, height: 568 },
+  { width: 767, height: 900 },
+  { width: 768, height: 600 },
+  { width: 900, height: 700 },
+]) {
+  test(`MCP panel: on top of the open Glossar at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openCalendar(page);
+    await page.getByRole("button", { name: "Open glossary" }).tap();
+    if (viewport.width < 768) {
+      await page.getByRole("button", { name: "Menü" }).tap();
+    }
+    // By keyboard: on small phones the drawer covers the MCP button.
+    await page
+      .getByRole("button", { name: "Mit KI-Agent verbinden" })
+      .press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Mit KI-Agent verbinden" });
+    await expectPanelOnTop(dialog);
+
+    // One Escape closes the panel only; the Glossar stays as it was.
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: "Close glossary" }),
+    ).toBeVisible();
+  });
+}
+
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 320, height: 568 },
+  { width: 568, height: 320 },
+]) {
+  test(`MCP panel: text at 200 % at ${viewport.width}x${viewport.height}, the page stays behind it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.addInitScript(() => {
+      document.addEventListener("DOMContentLoaded", () => {
+        document.documentElement.style.fontSize = "200%";
+      });
+    });
+    const { dialog, close } = await openMcpPanel(page, "/werktage/");
+
+    // Swiping on past the end of the panel leaves the page where it is.
+    const box = (await dialog.boundingBox())!;
+    const left = () =>
+      dialog.evaluate((e) => e.scrollHeight - e.clientHeight - e.scrollTop);
+    const up = () =>
+      swipe(
+        page,
+        box.y + box.height * 0.85,
+        box.y + box.height * 0.15,
+        box.x + 8,
+      );
+    await expect(async () => {
+      await up();
+      expect(await left()).toBeLessThan(1);
+    }).toPass({ timeout: 10000 });
+    for (let i = 0; i < 3; i++) await up();
+    expect(await scrolled(page)).toBe(0);
+
+    // Also over the footer at the end of the page (scrolled there by keyboard or script).
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    await expectPanelOnTop(dialog);
+    await close.tap();
+    await expect(dialog).toBeHidden();
+  });
+}
+
+// Also a panel with nothing to scroll keeps a swipe to itself.
+test("MCP panel: a swipe inside does not move the page", async ({ page }) => {
+  const { dialog } = await openMcpPanel(page, CALENDAR);
+  const box = (await dialog.boundingBox())!;
+  for (let i = 0; i < 3; i++) {
+    await swipe(
+      page,
+      box.y + box.height * 0.85,
+      box.y + box.height * 0.15,
+      box.x + 8,
+    );
+  }
+  expect(await scrolled(page)).toBe(0);
+
+  // The page is long enough to move: a swipe below the panel scrolls it (and closes it).
+  await swipe(page, 700, 300);
+  await expect.poll(() => scrolled(page)).toBeGreaterThan(0);
+});
+
 test("MCP panel: no close button from 768 px", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.route("**/api/**", (route) => route.fulfill({ json: [] }));
