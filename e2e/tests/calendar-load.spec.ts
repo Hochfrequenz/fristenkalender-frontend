@@ -41,3 +41,20 @@ test("calendar navigates between months", async ({ page }) => {
   // Verify URL contains month parameter
   await expect(page).toHaveURL(/monat=/);
 });
+
+// GPKE has no Fristen since 2025-06-06.
+test("the Netzzugangsthemen dropdown does not offer GPKE", async ({ page }) => {
+  await page.goto("/fristenkalender/");
+  await expect(
+    page.getByLabel("Netzzugangsthemen").locator("option"),
+  ).toHaveText(["alle", "GeLi Gas", "KoV", "MaBiS"]);
+});
+
+test("the start page does not name GPKE Fristen as an example", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const intro = page.getByRole("heading", { level: 3 });
+  await expect(intro).toContainText("der GeLi Gas und MaBiS");
+  await expect(intro).not.toContainText("GPKE");
+});
