@@ -1328,7 +1328,8 @@ for (const viewport of [
   });
 }
 
-// From 800 px height the desktop drawer is as before: below header and footer.
+// From 800 px height the desktop drawer has its old geometry, clear of header and footer. It lies
+// above them nevertheless: with enlarged text they reach it.
 for (const viewport of [
   { width: 768, height: 1024 },
   { width: 1280, height: 800 },
@@ -1347,7 +1348,7 @@ for (const viewport of [
       await panel.evaluate(
         (e) => getComputedStyle(e.closest(".fixed")!).zIndex,
       ),
-    ).toBe("50");
+    ).toBe("70");
   });
 }
 
@@ -1862,4 +1863,87 @@ test("app pills: no more rows than without the Glossar on common phones", async 
   // /werktage/ has the same pills and no Glossar.
   const without = await perWidth("/werktage/");
   expect(await perWidth(CALENDAR)).toEqual(without);
+});
+
+// Text at 200 %: a root font size of 32 px.
+async function openLargeText(page: Page, fristen = FRISTEN) {
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      document.documentElement.style.fontSize = "200%";
+    });
+  });
+  await openPage(page, CALENDAR, fristen);
+}
+
+for (const viewport of [SMALL_PHONE, ...PHONES].reverse()) {
+  test(`text at 200 %: the calendar does not scroll sideways at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openLargeText(page);
+    await expect(page.getByRole("cell").first()).toBeVisible();
+    // Under isMobile window.innerWidth grows with the page: compare with the configured width.
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(viewport.width);
+  });
+}
+
+test("text at 200 %: the calendar without Fristen does not scroll sideways", async ({
+  page,
+}) => {
+  await page.setViewportSize(SMALL_PHONE);
+  await openLargeText(page, []);
+  await expect(page.getByText("Keine Fristen")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    SMALL_PHONE.width,
+  );
+});
+
+for (const viewport of [
+  ...PHONES,
+  { width: 844, height: 390 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 720 },
+]) {
+  test(`text at 200 %: the Glossar opens and closes at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openLargeText(page);
+    const { open, close } = glossary(page);
+    // No scrolling first: the button is on the screen and nothing lies on it.
+    await expect(open).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => uncovered(open)).toBe(true);
+    // tap() waits until the drawer has slid in or out; it would also scroll, so see above.
+    await open.tap();
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => uncovered(close)).toBe(true);
+    await close.tap();
+    await expect(open).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => uncovered(open)).toBe(true);
+  });
+}
+
+test("text at 200 %: the calendar can be read beside the footer at 844x390", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openLargeText(page);
+  const tableBox = page
+    .locator("table", { has: page.getByRole("cell", { name: /./ }) })
+    .first()
+    .locator("xpath=..");
+  // The date of the first Frist; the rest of a row scrolls sideways inside the table's box.
+  const date = page.getByRole("cell").first();
+  // The fonts decide the height of the header above the table.
+  await expect(page.getByRole("cell").first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  // A real wheel scroll beside the table, as a reader scrolls the page: its box to the top.
+  await page.mouse.move(835, 10);
+  await page.mouse.wheel(0, (await tableBox.boundingBox())!.y);
+  await expect(date).toBeInViewport({ ratio: 1 });
+  expect(await uncovered(date)).toBe(true);
+  // The table's box is high enough for several rows.
+  expect(await tableBox.evaluate((e) => e.clientHeight)).toBeGreaterThan(250);
 });
