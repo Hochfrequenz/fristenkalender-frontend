@@ -12,5 +12,5 @@
   {height}
   alt="Heart icon"
   style="stroke: {stroke}"
-  class="mx-1"
+  class="mx-1 inline align-middle md:block"
 />
