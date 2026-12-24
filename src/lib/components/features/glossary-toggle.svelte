@@ -198,18 +198,19 @@
 <style>
   /* Closed, button and label start below the header as measured, as far as the screen allows.
     offset: from the drawer's middle to the button's; half: half the button; label: from the
-    drawer's middle up to the label's upper end. The last term is zero at 100 % text, so nothing
+    drawer's middle to the label's (2.25rem is half its height), which in a low window stays on
+    the screen rather than clear of the header. The last term is zero at 100 % text, so nothing
     moves there. */
   .closed {
     --offset: 4.5rem;
     --half: calc(14px + 0.375rem);
-    --label: 2.25rem;
+    --label: 0px;
     top: max(
       var(--top),
       min(
         max(
           var(--header) - var(--offset) + var(--half),
-          var(--header) + var(--label)
+          min(var(--header) + 2.25rem, 100% - 2.25rem) - var(--label)
         ),
         100% - var(--offset) - var(--half),
         var(--top) + (1rem - 16px) * 999
@@ -222,7 +223,7 @@
       --offset: 0px;
       --half: calc(14px + 0.25rem);
       /* The label sits at the button's height, not at the drawer's middle. */
-      --label: calc(2.25rem - var(--offset));
+      --label: var(--offset);
     }
   }
 

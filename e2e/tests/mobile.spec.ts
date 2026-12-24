@@ -2402,7 +2402,6 @@ for (const { width, height, text } of [
   { width: 360, height: 640, text: 200 },
   { width: 375, height: 667, text: 150 },
   { width: 375, height: 667, text: 200 },
-  { width: 768, height: 400, text: 200 },
 ]) {
   test(`text at ${text} %: the closed Glossar label is below the header at ${width}x${height}`, async ({
     page,
@@ -2416,6 +2415,7 @@ for (const { width, height, text } of [
       const box = (await label.boundingBox())!;
       // 1 px: at 360x640 the button is at the bottom of the screen and cannot give more.
       expect(box.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
       await expect(open).toBeInViewport({ ratio: 1 });
       expect(await uncovered(open)).toBe(true);
     }).toPass({ timeout: 5000 });
