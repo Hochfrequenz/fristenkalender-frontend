@@ -20,12 +20,13 @@
   content higher than the drawer (enlarged text) would also move its button off the screen.
 
   Below md and 400 px of height the closed drawer sits lower, or the header would hide its label.
-  The inner min() keeps its button on the screen. From md and on low windows it sits lower only
-  with enlarged text, by 9px for every pixel of font size above 16, to clear the higher header. -->
+  The inner min() keeps its button on the screen. From md and below 640 px of height it sits lower
+  only with enlarged text, by 9px for every pixel of font size above 16, to clear the higher
+  header (at 200 % it would hide the button up to 633 px). -->
 <div
   class="pointer-events-none fixed left-0 -translate-y-1/2 flex h-[500px] {isOpen
     ? 'top-1/2 z-[70]'
-    : 'top-1/2 z-50 [@media(max-height:399px)]:top-[min(13rem,calc(100%-6rem))] md:[@media(max-height:595px)]:top-[calc(50%+max(0px,(1rem-16px)*9))]'}"
+    : 'top-1/2 z-50 [@media(max-height:399px)]:top-[min(13rem,calc(100%-6rem))] md:[@media(max-height:639px)]:top-[calc(50%+max(0px,(1rem-16px)*9))]'}"
 >
   <div
     class="relative self-center md:self-auto [@media(max-height:595px)]:self-center"
