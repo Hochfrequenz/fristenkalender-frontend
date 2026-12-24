@@ -27,14 +27,18 @@
   }
 </script>
 
-<!-- A scroll box only from md: below, it would stop the button from sticking to the screen. -->
+<!-- A scroll box only from md: below, it would stop the button from sticking to the screen.
+  Container: rem in a container query is the root font size, so up to 17rem means a narrow screen
+  with enlarged text (or one under 273 px). There words break and the card gets less padding. -->
 <section
-  class="bg-fristenkalender_primary flex-grow flex flex-col md:overflow-y-auto"
+  class="bg-fristenkalender_primary flex-grow flex flex-col md:overflow-y-auto [container-type:inline-size]"
 >
   <div
+    lang="de"
     class="rounded-3xl bg-fristenkalender_secondary
     w-[calc(100%-2rem)] max-w-md mx-auto my-auto p-6
     md:w-1/3 md:min-w-80 md:max-w-none md:p-12
+    [@container(max-width:17rem)]:p-3 [@container(max-width:17rem)]:hyphens-auto [@container(max-width:17rem)]:[overflow-wrap:anywhere]
     shadow-lg
     transition-all
     duration-300

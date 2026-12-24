@@ -52,11 +52,19 @@
 </svelte:head>
 
 {#if measurementConfigured}
-  <section class="bg-fristenkalender_primary flex-grow md:overflow-y-auto">
-    <div class="flex justify-center px-4 py-10">
+  <!-- Container: rem in a container query is the root font size. The title needs 339 px of window
+    at 100 % text; up to 338 px (21.125rem) words break, up to 17rem also with less padding. -->
+  <section
+    class="bg-fristenkalender_primary flex-grow md:overflow-y-auto [container-type:inline-size]"
+  >
+    <div
+      class="flex justify-center px-4 py-10 [@container(max-width:17rem)]:px-2"
+    >
       <div
+        lang="de"
         class="rounded-3xl w-full max-w-2xl min-w-0 bg-fristenkalender_secondary p-8 md:p-12
-      shadow-lg ring-1 ring-black/5 text-black/70"
+      shadow-lg ring-1 ring-black/5 text-black/70 [@container(max-width:17rem)]:p-3
+      [@container(max-width:21.125rem)]:hyphens-auto [@container(max-width:21.125rem)]:[overflow-wrap:anywhere]"
       >
         <h1 class="text-3xl pb-5">Reichweitenmessung</h1>
 

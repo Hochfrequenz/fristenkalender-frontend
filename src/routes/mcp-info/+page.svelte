@@ -144,11 +144,19 @@
     "flex text-lg border-b-2 border-fristenkalender_tone text-black/70 pb-3 mb-5 uppercase";
 </script>
 
-<section class="bg-fristenkalender_primary flex-grow md:overflow-y-auto">
-  <div class="flex justify-center px-4 py-10">
+<!-- Container: up to 17rem (narrow screen with enlarged text) words break and there is less
+  padding; see the start page. -->
+<section
+  class="bg-fristenkalender_primary flex-grow md:overflow-y-auto [container-type:inline-size]"
+>
+  <div
+    class="flex justify-center px-4 py-10 [@container(max-width:17rem)]:px-2"
+  >
     <div
+      lang="de"
       class="rounded-3xl w-full max-w-2xl min-w-0 bg-fristenkalender_secondary p-8 md:p-12
-      shadow-lg ring-1 ring-black/5"
+      shadow-lg ring-1 ring-black/5 [@container(max-width:17rem)]:p-3
+      [@container(max-width:17rem)]:hyphens-auto [@container(max-width:17rem)]:[overflow-wrap:anywhere]"
     >
       <h1 class="text-3xl text-black/70 pb-5">MCP-Integration</h1>
 

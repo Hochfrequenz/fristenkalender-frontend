@@ -2263,3 +2263,42 @@ for (const viewport of [
     expect(text.y).toBeGreaterThanOrEqual(term.y + term.height);
   });
 }
+
+// Enlarged text on a phone: long words break, nothing is wider than the screen. With a website ID
+// the footer has its longest word, "Reichweitenmessung" (fillFooter).
+const expectNotSideways = async (page: Page) => {
+  const { width } = page.viewportSize()!;
+  // Under isMobile window.innerWidth grows with the page: compare with the configured width.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    width,
+  );
+  expect(await outsideSideways(page)).toEqual([]);
+};
+
+for (const viewport of [SMALL_PHONE, ...PHONES, { width: 520, height: 800 }]) {
+  const size = `${viewport.width}x${viewport.height}`;
+
+  for (const path of ["/", "/mcp-info/", "/reichweitenmessung/", CALENDAR]) {
+    test(`text at 200 %: ${path.split("?")[0]} does not scroll sideways with a website ID at ${size}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await fillFooter(page);
+      await openWithText(page, 200, path);
+      await expect(page.getByText("(API: v2.7.0)")).toBeVisible();
+      await expectNotSideways(page);
+    });
+  }
+}
+
+for (const width of [320, 338]) {
+  test(`/reichweitenmessung/ does not scroll sideways at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await fillFooter(page);
+    await openPage(page, "/reichweitenmessung/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectNotSideways(page);
+  });
+}
