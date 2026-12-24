@@ -40,7 +40,11 @@
 
 <svelte:window on:keydown={onKeydown} />
 
-<!-- Container: media queries do not know the root font size, rem in a container query does. So the
+<!-- Below md the row with title and selects is the container, not the header: Chrome < 129,
+  Firefox < 133 and Safari < 18.4 apply layout containment to a container, and the MCP panel,
+  fixed there, would hang from the header and scroll away. Both are equally wide.
+
+  Container: media queries do not know the root font size, rem in a container query does. So the
   thresholds below follow enlarged text. They measure the header without its padding. At 100 %
   that is at least 45rem from md (768 px, also with a scrollbar) and more than 15.5rem from
   273 px of window width.
@@ -49,7 +53,7 @@
   inside. -->
 <header
   bind:offsetHeight={height}
-  class="flex flex-wrap items-center gap-x-4 gap-y-2 {background} px-[12px] py-2 md:px-3 z-[60] [container-type:inline-size]
+  class="flex flex-wrap items-center gap-x-4 gap-y-2 {background} px-[12px] py-2 md:px-3 z-[60] md:relative md:[container-type:inline-size]
     has-[#mcp-panel:not([hidden])]:z-[80]"
 >
   <!-- From md one unbreakable block: title and selects shrink before anything wraps. Where even
@@ -57,7 +61,7 @@
     row each (contents), so that the header stays low: the Glossar button has to stay clear. Not
     under 352 px of height, where even that header would leave the button no room. -->
   <div
-    class="flex w-full flex-wrap items-center gap-[12px] md:gap-3 md:w-auto md:min-w-0 md:flex-nowrap md:[@media(min-height:352px)]:[@container(max-width:45rem)]:contents"
+    class="flex w-full flex-wrap items-center gap-[12px] [container-type:inline-size] md:[container-type:normal] md:gap-3 md:w-auto md:min-w-0 md:flex-nowrap md:[@media(min-height:352px)]:[@container(max-width:45rem)]:contents"
   >
     <div class="flex-none pl-[12px] md:pl-3">
       <a
