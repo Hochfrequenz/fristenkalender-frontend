@@ -1,6 +1,8 @@
 <script lang="ts">
   import { asset } from "$app/paths";
 
+  export let headerHeight = 0;
+
   let isOpen = false;
   let panel: HTMLDivElement;
 
@@ -22,11 +24,12 @@
   Below md and 400 px of height the closed drawer sits lower, or the header would hide its label.
   The inner min() keeps its button on the screen. From md and below 640 px of height it sits lower
   only with enlarged text, by 9px for every pixel of font size above 16, to clear the higher
-  header (at 200 % it would hide the button up to 633 px). -->
+  header. Where that is not enough, the style below moves it under the header. -->
 <div
   class="pointer-events-none fixed left-0 -translate-y-1/2 flex h-[500px] {isOpen
     ? 'top-1/2 z-[70]'
-    : 'top-1/2 z-50 [@media(max-height:399px)]:top-[min(13rem,calc(100%-6rem))] md:[@media(max-height:639px)]:top-[calc(50%+max(0px,(1rem-16px)*9))]'}"
+    : 'closed z-50 [--top:50%] [@media(max-height:399px)]:[--top:min(13rem,calc(100%-6rem))] md:[@media(max-height:639px)]:[--top:calc(50%+max(0px,(1rem-16px)*9))]'}"
+  style:--header="{headerHeight}px"
 >
   <div
     class="relative self-center md:self-auto [@media(max-height:595px)]:self-center"
@@ -192,11 +195,42 @@
 </div>
 
 <style>
+  /* Closed, the button starts below the header as measured, as far as the screen allows. offset:
+    from the drawer's middle to the button's; half: half the button. The last term is zero at 100 %
+    text, so nothing moves there. */
+  .closed {
+    --offset: 4.5rem;
+    --half: calc(14px + 0.375rem);
+    top: max(
+      var(--top),
+      min(
+        var(--header) - var(--offset) + var(--half),
+        100% - var(--offset) - var(--half),
+        var(--top) + (1rem - 16px) * 999
+      )
+    );
+  }
+
+  @media (min-width: 768px) {
+    .closed {
+      --offset: 0px;
+      --half: calc(14px + 0.25rem);
+    }
+  }
+
+  /* From 596 px of height the drawer's content starts at the top of its 500 px box, so where the
+    screen leaves it less than 500 px, its middle is higher. */
+  @media (min-width: 768px) and (min-height: 596px) {
+    .closed {
+      --offset: min(0px, (100dvh - 6rem - 500px) / 2);
+    }
+  }
+
   /* With enlarged text two columns leave a few letters per line (narrow drawer) or push the table
     out of the 500 px drawer: each term then stands above its text. rem in a container query is
     the root font size. Measured without the drawer's padding: 440 px and more is the 500 px drawer.
     At 100 % text this applies only below 273 px of window width. */
-  @container (max-width: 12.5rem) or ((min-width: 440px) and (max-width: 16.5rem)) {
+  @container (max-width: 12.5rem) or ((min-width: 440px) and (max-width: 18.5rem)) {
     table {
       hyphens: auto;
       overflow-wrap: anywhere;
