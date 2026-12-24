@@ -41,7 +41,7 @@
         scroll along. -->
       <div
         bind:this={panel}
-        class="pointer-events-auto w-90 relative shadow-lg p-3 rounded-r-lg h-full w-[calc(100vw-3rem)] max-w-[500px] max-h-[calc(100dvh-6rem)] bg-fristenkalender_primary md:w-[500px] md:max-w-none {isOpen
+        class="pointer-events-auto [container-type:inline-size] w-90 relative shadow-lg p-3 rounded-r-lg h-full w-[calc(100vw-3rem)] max-w-[500px] max-h-[calc(100dvh-6rem)] bg-fristenkalender_primary md:w-[500px] md:max-w-none {isOpen
           ? 'overflow-y-auto overscroll-contain'
           : 'overflow-hidden'}"
       >
@@ -190,3 +190,27 @@
     </div>
   </div>
 </div>
+
+<style>
+  /* With enlarged text two columns leave a few letters per line (narrow drawer) or push the table
+    out of the 500 px drawer: each term then stands above its text. rem in a container query is
+    the root font size. At 100 % text this applies only below 273 px of window width. */
+  @container (max-width: 14rem) or ((min-width: 500px) and (max-width: 18rem)) {
+    table {
+      hyphens: auto;
+      overflow-wrap: anywhere;
+    }
+
+    td {
+      display: block;
+    }
+
+    td:first-child {
+      padding-bottom: 0;
+    }
+
+    td:last-child {
+      padding-top: 0;
+    }
+  }
+</style>

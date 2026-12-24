@@ -2160,3 +2160,106 @@ for (const path of ["/", "/werktage/", "/mcp-info/", "/version/"]) {
     expect(await leftToScroll(page)).toBe(0);
   });
 }
+
+// Every visible control of the calendar header: inside the screen, on no other one, and each
+// select wide enough for its value.
+const headerFaults = (page: Page) =>
+  page.evaluate(() => {
+    const header = document.querySelector("header")!;
+    const width = document.documentElement.clientWidth;
+    const title = document.createRange();
+    title.selectNodeContents(
+      [...header.querySelectorAll("span")].find(
+        (e) => e.textContent!.trim() === "Digitaler Fristenkalender",
+      )!,
+    );
+    const controls: [string, DOMRect][] = [
+      ["title", title.getBoundingClientRect()],
+      ...[...header.querySelectorAll("a, button, select")]
+        .filter((e) => !e.closest("#mcp-panel") && e.getClientRects().length)
+        .map((e): [string, DOMRect] => [
+          e.id || e.getAttribute("aria-label") || e.getAttribute("title")!,
+          e.getBoundingClientRect(),
+        ]),
+    ];
+    const faults: string[] = [];
+    controls.forEach(([name, a], i) => {
+      if (a.left < 0 || a.right > width) faults.push(`${name} outside`);
+      for (const [other, b] of controls.slice(i + 1)) {
+        if (
+          a.left < b.right - 0.5 &&
+          b.left < a.right - 0.5 &&
+          a.top < b.bottom - 0.5 &&
+          b.top < a.bottom - 0.5
+        ) {
+          faults.push(`${name} on ${other}`);
+        }
+      }
+    });
+    for (const select of header.querySelectorAll("select")) {
+      // The width the select would take for its value alone.
+      const clone = select.cloneNode(false) as HTMLSelectElement;
+      clone.removeAttribute("id");
+      clone.append(select.selectedOptions[0].cloneNode(true));
+      clone.style.cssText = "width:auto;position:absolute";
+      select.parentElement!.append(clone);
+      const needed = clone.getBoundingClientRect().width;
+      clone.remove();
+      if (needed > select.getBoundingClientRect().width + 0.5) {
+        faults.push(`${select.id} cut off`);
+      }
+    }
+    return faults;
+  });
+
+// The longest month and topic.
+const LONG_VALUES =
+  "/fristenkalender/?jahr=2026&monat=september&netzzugangsthemen=geli-gas";
+
+for (const viewport of [
+  { width: 320, height: 640 },
+  { width: 360, height: 640 },
+  { width: 768, height: 400 },
+  { width: 768, height: 1024 },
+  { width: 844, height: 390 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 600 },
+  { width: 1920, height: 1080 },
+]) {
+  const size = `${viewport.width}x${viewport.height}`;
+
+  test(`text at 200 %: all header controls can be used at ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openWithText(page, 200, LONG_VALUES);
+    await expect(page.locator("#month-select")).toHaveValue("09");
+    expect(await headerFaults(page)).toEqual([]);
+  });
+}
+
+for (const viewport of [
+  { width: 320, height: 640 },
+  { width: 768, height: 1024 },
+  { width: 1280, height: 600 },
+]) {
+  const size = `${viewport.width}x${viewport.height}`;
+
+  test(`text at 200 %: the open Glossar has each term above its text at ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openWithText(page, 200);
+    const { open, panel, lastRow } = glossary(page);
+    await open.click();
+    await expect.poll(async () => (await panel.boundingBox())!.x).toBe(0);
+    expect(await panel.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+    const table = (await panel.locator("table").boundingBox())!;
+    const term = (await lastRow.boundingBox())!;
+    const text = (await panel
+      .getByRole("cell", { name: "Übertragungsnetzbetreiber" })
+      .boundingBox())!;
+    expect(text.width).toBe(table.width);
+    expect(text.y).toBeGreaterThanOrEqual(term.y + term.height);
+  });
+}

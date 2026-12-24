@@ -38,14 +38,21 @@
 
 <svelte:window on:keydown={onKeydown} />
 
-<!-- With the MCP panel open above the footer and the open Glossar drawer: the panel is inside. -->
+<!-- Container: media queries do not know the root font size, rem in a container query does. So the
+  thresholds below follow enlarged text. At 100 % neither applies: from md the header is at least
+  46.9rem wide (768 px less a scrollbar), and no phone is 17rem or less.
+
+  With the MCP panel open above the footer and the open Glossar drawer: the panel is
+  inside. -->
 <header
-  class="flex flex-wrap items-center gap-x-4 gap-y-2 {background} px-[12px] py-2 md:px-3 z-[60]
+  class="flex flex-wrap items-center gap-x-4 gap-y-2 {background} px-[12px] py-2 md:px-3 z-[60] [container-type:inline-size]
     has-[#mcp-panel:not([hidden])]:z-[80]"
 >
-  <!-- From md one unbreakable block: title and selects shrink before anything wraps. -->
+  <!-- From md one unbreakable block: title and selects shrink before anything wraps. Where even
+    then they do not fit (46rem: enlarged text), title, selects and buttons wrap as items of one
+    row each (contents), so that the header stays low: the Glossar button has to stay clear. -->
   <div
-    class="flex w-full flex-wrap items-center gap-[12px] md:gap-3 md:w-auto md:min-w-0 md:flex-nowrap"
+    class="flex w-full flex-wrap items-center gap-[12px] md:gap-3 md:w-auto md:min-w-0 md:flex-nowrap md:[@container(max-width:46rem)]:contents"
   >
     <div class="flex-none pl-[12px] md:pl-3">
       <a
@@ -90,8 +97,12 @@
       </svg>
     </button>
 
+    <!-- Up to 17rem, two selects beside each other cut off their values: one per row. -->
     <div
-      class="grid w-full grid-cols-2 gap-3 [&>:last-child]:col-span-2 md:ml-4 md:flex md:w-auto md:min-w-0 md:gap-4 md:pb-1.5"
+      class="grid w-full grid-cols-2 gap-3 [&>:last-child]:col-span-2 md:ml-4 md:flex md:w-auto md:min-w-0 md:gap-4 md:pb-1.5
+        [@container(max-width:17rem)]:grid-cols-1 [@container(max-width:17rem)]:[&>:last-child]:col-span-1
+        md:[@container(max-width:46rem)]:contents
+        md:[@container(max-width:46rem)]:[&>*]:grow md:[@container(max-width:46rem)]:[&>*]:basis-[8.5rem]"
     >
       <CalendarYearSelect bind:selectedYear />
       <CalendarMonthSelect bind:selectedMonth />
@@ -104,7 +115,7 @@
     id="header-menu"
     class="{menuOpen
       ? 'flex'
-      : 'hidden'} w-full items-center justify-end gap-4 md:ml-auto md:flex md:w-auto md:py-2 md:pr-3"
+      : 'hidden'} w-full items-center justify-end gap-4 md:ml-auto md:flex md:w-auto md:py-2 md:pr-3 md:[@container(max-width:46rem)]:py-0"
   >
     <DownloadButton {selectedYear} />
     <McpPanel {selectedMonth} {selectedYear} />
