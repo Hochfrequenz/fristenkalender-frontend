@@ -2474,7 +2474,10 @@ for (const { width, height, text } of [
           r.y + r.height / 2,
         );
         return (
-          r.x >= 0 && r.right <= innerWidth && !!at && (e === at || e.contains(at))
+          r.x >= 0 &&
+          r.right <= innerWidth &&
+          !!at &&
+          (e === at || e.contains(at))
         );
       });
       expect(hit).toBe(true);
