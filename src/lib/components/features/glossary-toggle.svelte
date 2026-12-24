@@ -194,8 +194,9 @@
 <style>
   /* With enlarged text two columns leave a few letters per line (narrow drawer) or push the table
     out of the 500 px drawer: each term then stands above its text. rem in a container query is
-    the root font size. At 100 % text this applies only below 273 px of window width. */
-  @container (max-width: 14rem) or ((min-width: 500px) and (max-width: 18rem)) {
+    the root font size. Measured without the drawer's padding: 440 px and more is the 500 px drawer.
+    At 100 % text this applies only below 273 px of window width. */
+  @container (max-width: 12.5rem) or ((min-width: 440px) and (max-width: 16.5rem)) {
     table {
       hyphens: auto;
       overflow-wrap: anywhere;
