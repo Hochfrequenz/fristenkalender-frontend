@@ -2372,3 +2372,126 @@ for (const width of [320, 338]) {
     await expectNotSideways(page);
   });
 }
+
+// Chrome < 129, Firefox < 133 and Safari < 18.4 apply layout containment to a size container:
+// a fixed panel inside one hangs from it and scrolls away with the page. Emulated here.
+for (const viewport of [...PHONES, { width: 375, height: 667 }]) {
+  test(`MCP panel: stays fixed where a container contains its layout at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    const { dialog } = await openMcpPanel(page, CALENDAR);
+    await page.evaluate(() => {
+      for (const e of document.querySelectorAll<HTMLElement>("body *")) {
+        if (getComputedStyle(e).containerType !== "normal") {
+          e.style.contain = "layout";
+        }
+      }
+    });
+    const before = (await dialog.boundingBox())!;
+    await page.evaluate(() => window.scrollTo(0, 500));
+    expect(await scrolled(page)).toBeGreaterThan(0);
+    expect(await dialog.boundingBox()).toEqual(before);
+  });
+}
+
+// With enlarged text the header reaches down over the middle of the screen: the closed label sits
+// below it too, not only the button.
+for (const { width, height, text } of [
+  { width: 360, height: 640, text: 150 },
+  { width: 360, height: 640, text: 200 },
+  { width: 375, height: 667, text: 150 },
+  { width: 375, height: 667, text: 200 },
+  { width: 768, height: 400, text: 200 },
+]) {
+  test(`text at ${text} %: the closed Glossar label is below the header at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openWithText(page, text);
+    const { open } = glossary(page);
+    const label = page.getByText("GLOSSAR");
+    await expect(async () => {
+      const header = (await page.locator("header").boundingBox())!;
+      const box = (await label.boundingBox())!;
+      // 1 px: at 360x640 the button is at the bottom of the screen and cannot give more.
+      expect(box.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+      await expect(open).toBeInViewport({ ratio: 1 });
+      expect(await uncovered(open)).toBe(true);
+    }).toPass({ timeout: 5000 });
+  });
+}
+
+// Enlarged text makes the open drawer and the MCP panel larger than many windows.
+for (const { width, height, text } of [
+  { width: 768, height: 400, text: 200 },
+  { width: 768, height: 1024, text: 150 },
+  { width: 768, height: 1024, text: 200 },
+  { width: 1280, height: 600, text: 200 },
+  { width: 1920, height: 1080, text: 150 },
+  { width: 1920, height: 1080, text: 200 },
+]) {
+  const size = `${width}x${height}, text ${text} %`;
+
+  test(`open Glossar: inside the window down to its last row at ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openWithText(page, text);
+    const { open, panel } = glossary(page);
+    await open.click();
+    await expect.poll(async () => (await panel.boundingBox())!.x).toBe(0);
+    const box = (await panel.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    await panel.evaluate((e) => (e.scrollTop = e.scrollHeight));
+    const lastText = panel.getByRole("cell", {
+      name: "Übertragungsnetzbetreiber",
+    });
+    await expect(lastText).toBeInViewport({ ratio: 1 });
+    expect(await uncovered(lastText)).toBe(true);
+  });
+
+  test(`MCP panel: every control can be reached at ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openWithText(page, text);
+    await page
+      .getByRole("button", { name: "Mit KI-Agent verbinden" })
+      .press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Mit KI-Agent verbinden" });
+    const box = (await dialog.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    for (const item of await dialog.locator("button:visible, a").all()) {
+      // The first line of a link that wraps: the middle of its whole box may be beside it.
+      const hit = await item.evaluate((e) => {
+        e.scrollIntoView({ block: "center" });
+        const r = e.getClientRects()[0];
+        const at = document.elementFromPoint(
+          r.x + r.width / 2,
+          r.y + r.height / 2,
+        );
+        return (
+          r.x >= 0 && r.right <= innerWidth && !!at && (e === at || e.contains(at))
+        );
+      });
+      expect(hit).toBe(true);
+    }
+  });
+}
+
+test("/version/ at 300 % text: the last line can be reached in a low window", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 400 });
+  await page.route(
+    (url) => url.pathname === "/version.json",
+    (route) => route.fulfill({ json: BUILD }),
+  );
+  await openWithText(page, 300, "/version/");
+  const last = page.getByText(BUILD.build_branch, { exact: true });
+  await last.scrollIntoViewIfNeeded();
+  await expect.poll(() => uncovered(last)).toBe(true);
+});
