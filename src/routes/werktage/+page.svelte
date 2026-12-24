@@ -134,9 +134,12 @@
 <div
   class="flex flex-col flex-1 md:flex-initial md:min-h-full bg-fristenkalender_secondary relative"
 >
-  <!-- With the MCP panel open above the footer: the panel is inside. -->
+  <!-- With the MCP panel open above the footer: the panel is inside.
+    From md a size container, as the calendar's header: with enlarged text the panel hangs from
+    its right edge (see mcp-panel.svelte). Not below md, where the panel is fixed: older browsers
+    would hang it from a container. -->
   <header
-    class="flex items-center justify-between gap-4 bg-fristenkalender_primary px-3 py-2 z-[60]
+    class="flex items-center justify-between gap-4 bg-fristenkalender_primary px-3 py-2 z-[60] md:relative md:[container-type:inline-size]
       has-[#mcp-panel:not([hidden])]:z-[80]"
   >
     <div class="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0">

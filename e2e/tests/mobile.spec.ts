@@ -2375,12 +2375,18 @@ for (const width of [320, 338]) {
 
 // Chrome < 129, Firefox < 133 and Safari < 18.4 apply layout containment to a size container:
 // a fixed panel inside one hangs from it and scrolls away with the page. Emulated here.
-for (const viewport of [...PHONES, { width: 375, height: 667 }]) {
-  test(`MCP panel: stays fixed where a container contains its layout at ${viewport.width}x${viewport.height}`, async ({
+for (const { viewport, path } of [
+  ...[...PHONES, { width: 375, height: 667 }].map((viewport) => ({
+    viewport,
+    path: CALENDAR,
+  })),
+  { viewport: { width: 375, height: 667 }, path: "/werktage/" },
+]) {
+  test(`MCP panel: stays fixed where a container contains its layout on ${path.split("?")[0]} at ${viewport.width}x${viewport.height}`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
-    const { dialog } = await openMcpPanel(page, CALENDAR);
+    const { dialog } = await openMcpPanel(page, path);
     await page.evaluate(() => {
       for (const e of document.querySelectorAll<HTMLElement>("body *")) {
         if (getComputedStyle(e).containerType !== "normal") {
@@ -2424,6 +2430,7 @@ for (const { width, height, text } of [
 
 // Enlarged text makes the open drawer and the MCP panel larger than many windows.
 for (const { width, height, text } of [
+  { width: 768, height: 400, text: 175 },
   { width: 768, height: 400, text: 200 },
   { width: 768, height: 1024, text: 150 },
   { width: 768, height: 1024, text: 200 },
@@ -2452,37 +2459,41 @@ for (const { width, height, text } of [
     expect(await uncovered(lastText)).toBe(true);
   });
 
-  test(`MCP panel: every control can be reached at ${size}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height });
-    await openWithText(page, text);
-    await page
-      .getByRole("button", { name: "Mit KI-Agent verbinden" })
-      .press("Enter");
-    const dialog = page.getByRole("dialog", { name: "Mit KI-Agent verbinden" });
-    const box = (await dialog.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
-    for (const item of await dialog.locator("button:visible, a").all()) {
-      // The first line of a link that wraps: the middle of its whole box may be beside it.
-      const hit = await item.evaluate((e) => {
-        e.scrollIntoView({ block: "center" });
-        const r = e.getClientRects()[0];
-        const at = document.elementFromPoint(
-          r.x + r.width / 2,
-          r.y + r.height / 2,
-        );
-        return (
-          r.x >= 0 &&
-          r.right <= innerWidth &&
-          !!at &&
-          (e === at || e.contains(at))
-        );
+  for (const url of [CALENDAR, "/werktage/"]) {
+    test(`MCP panel: every control can be reached on ${url.split("?")[0]} at ${size}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openWithText(page, text, url);
+      await page
+        .getByRole("button", { name: "Mit KI-Agent verbinden" })
+        .press("Enter");
+      const dialog = page.getByRole("dialog", {
+        name: "Mit KI-Agent verbinden",
       });
-      expect(hit).toBe(true);
-    }
-  });
+      const box = (await dialog.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      for (const item of await dialog.locator("button:visible, a").all()) {
+        // The first line of a link that wraps: the middle of its whole box may be beside it.
+        const hit = await item.evaluate((e) => {
+          e.scrollIntoView({ block: "center" });
+          const r = e.getClientRects()[0];
+          const at = document.elementFromPoint(
+            r.x + r.width / 2,
+            r.y + r.height / 2,
+          );
+          return (
+            r.x >= 0 &&
+            r.right <= innerWidth &&
+            !!at &&
+            (e === at || e.contains(at))
+          );
+        });
+        expect(hit).toBe(true);
+      }
+    });
+  }
 }
 
 test("/version/ at 300 % text: the last line can be reached in a low window", async ({
