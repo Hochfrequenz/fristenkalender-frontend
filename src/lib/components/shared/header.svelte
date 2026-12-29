@@ -56,12 +56,14 @@
   class="flex flex-wrap items-center gap-x-4 gap-y-2 {background} px-[12px] py-2 md:px-3 z-[60] md:relative md:[container-type:inline-size]
     has-[#mcp-panel:not([hidden])]:z-[80]"
 >
-  <!-- From md one unbreakable block: title and selects shrink before anything wraps. Where even
-    then they do not fit (45rem: enlarged text), title, selects and buttons wrap as items of one
+  <!-- From md one unbreakable block. The header wraps by its basis, not by the width of its
+    content: the buttons stay beside it while 40.5rem are left for it (at 100 % from 856 px of
+    window), and title and selects (down to 8.5rem) shrink to make that room. Where the header
+    itself is too narrow (45rem: enlarged text), title, selects and buttons wrap as items of one
     row each (contents), so that the header stays low: the Glossar button has to stay clear. Not
     under 352 px of height, where even that header would leave the button no room. -->
   <div
-    class="flex w-full flex-wrap items-center gap-[12px] [container-type:inline-size] md:[container-type:normal] md:gap-3 md:w-auto md:min-w-0 md:flex-nowrap md:[@media(min-height:352px)]:[@container(max-width:45rem)]:contents"
+    class="flex w-full flex-wrap items-center gap-[12px] [container-type:inline-size] md:[container-type:normal] md:gap-3 md:grow md:basis-[40.5rem] md:min-w-0 md:flex-nowrap md:[@media(min-height:352px)]:[@container(max-width:45rem)]:contents"
   >
     <div class="flex-none pl-[12px] md:pl-3">
       <a
@@ -110,7 +112,7 @@
       The limit is 15.5rem at 100 % (which no phone reaches) and 16.25rem above. Not in windows
       under 465 px of height: there a header this high could not leave room for the Glossar button. -->
     <div
-      class="grid w-full grid-cols-2 gap-3 [&>:last-child]:col-span-2 md:ml-4 md:flex md:w-auto md:min-w-0 md:gap-4 md:pb-1.5
+      class="grid w-full grid-cols-2 gap-3 [&>:last-child]:col-span-2 md:ml-4 md:flex md:w-auto md:min-w-[27.5rem] md:gap-4 md:pb-1.5
         [@media(min-height:465px)]:[@container(max-width:min(16.25rem,calc(15.5rem+(1rem-16px)*99)))]:grid-cols-1 [@media(min-height:465px)]:[@container(max-width:min(16.25rem,calc(15.5rem+(1rem-16px)*99)))]:[&>:last-child]:col-span-1
         md:[@media(min-height:352px)]:[@container(max-width:45rem)]:contents
         md:[@media(min-height:352px)]:[@container(max-width:45rem)]:[&>*]:grow md:[@media(min-height:352px)]:[@container(max-width:45rem)]:[&>*]:basis-[8.5rem]"

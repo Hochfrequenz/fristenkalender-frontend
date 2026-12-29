@@ -2334,6 +2334,18 @@ test("calendar header: one row of selects at 768 px with a classic scroll bar", 
   await expect.poll(() => top("#type-select")).toBe(await top("#year-select"));
 });
 
+// From 856 px the selects shrink (down to 8.5rem) to keep the buttons beside them.
+for (const width of [856, 900, 1024, 1100]) {
+  test(`calendar header: one row at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 768 });
+    await openPage(page, LONG_VALUES);
+    await expect
+      .poll(async () => (await page.locator("header").boundingBox())!.height)
+      .toBe(80);
+    expect(await headerFaults(page)).toEqual([]);
+  });
+}
+
 // Enlarged text on a phone: long words break, nothing is wider than the screen. With a website ID
 // the footer has its longest word, "Reichweitenmessung" (fillFooter).
 const expectNotSideways = async (page: Page) => {
