@@ -32,9 +32,10 @@ export default defineConfig({
   ],
 
   webServer: {
-    // --host: the login-failure test opens 127.0.0.1, because localhost counts as logged in.
-    command: "npm run preview -- --host",
-    url: "http://localhost:4173",
+    // The login tests open 127.0.0.1, because localhost counts as logged in; the others open
+    // localhost, which the browser also reaches there. No other interface is needed.
+    command: "npm run preview -- --host 127.0.0.1",
+    url: "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
   },
 });

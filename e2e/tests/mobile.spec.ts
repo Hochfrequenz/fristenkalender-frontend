@@ -1269,6 +1269,30 @@ for (const viewport of [...NARROW_DRAWERS, ...LOW_DRAWERS]) {
   }
 }
 
+// From md the header's fields are at its top, just where a low window puts the open drawer.
+for (const viewport of [
+  { width: 768, height: 600 },
+  { width: 1280, height: 560 },
+  { width: 1280, height: 600 },
+  { width: 1280, height: 620 },
+]) {
+  const size = `${viewport.width}x${viewport.height}`;
+
+  test(`Glossar drawer: below the field "Jahr" at ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    const { open, panel } = glossary(page);
+    await open.click();
+    await expect.poll(async () => (await panel.boundingBox())!.x).toBe(0);
+    const year = (await page.locator("#year-select").boundingBox())!;
+    const box = (await panel.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(year.y + year.height);
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+  });
+}
+
 for (const viewport of NARROW_DRAWERS) {
   const size = `${viewport.width}x${viewport.height}`;
 

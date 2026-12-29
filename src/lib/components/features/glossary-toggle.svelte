@@ -18,7 +18,8 @@
 
   The open drawer lies above header and footer, which would cover its rows. It is never higher
   than the screen minus 6rem and scrolls inside itself; at 100 % text that limit only bites
-  below 596 px of height (phone held sideways, zoomed browser). Closed, it must not scroll:
+  below 596 px of height (phone held sideways, zoomed browser). From md and below 624 px of
+  height it sits 14px lower, or it would cover the lower edge of the field "Jahr". Closed, it must not scroll:
   content higher than the drawer (enlarged text) would also move its button off the screen.
 
   Below md and 400 px of height the closed drawer sits lower, or the header would hide its label.
@@ -27,7 +28,7 @@
   header. Where that is not enough, the style below moves button and label under the header. -->
 <div
   class="pointer-events-none fixed left-0 -translate-y-1/2 flex h-[500px] {isOpen
-    ? 'top-1/2 z-[70]'
+    ? 'top-1/2 z-[70] md:[@media(max-height:623px)]:mt-[14px]'
     : 'closed z-50 [--top:50%] [@media(max-height:399px)]:[--top:min(13rem,calc(100%-6rem))] md:[@media(max-height:639px)]:[--top:calc(50%+max(0px,(1rem-16px)*9))]'}"
   style:--header="{headerHeight}px"
 >
@@ -45,7 +46,7 @@
       <div
         bind:this={panel}
         class:open-drawer={isOpen}
-        class="pointer-events-auto [container-type:inline-size] w-90 relative shadow-lg p-3 rounded-r-lg h-full w-[calc(100vw-3rem)] max-w-[500px] max-h-[calc(100dvh-6rem)] bg-fristenkalender_primary md:w-[500px] md:max-w-none {isOpen
+        class="pointer-events-auto [container-type:inline-size] relative shadow-lg p-3 rounded-r-lg h-full w-[calc(100vw-3rem)] max-w-[500px] max-h-[calc(100dvh-6rem)] bg-fristenkalender_primary md:w-[500px] md:max-w-none {isOpen
           ? 'overflow-y-auto overscroll-contain'
           : 'overflow-hidden'}"
       >
@@ -233,11 +234,9 @@
     .closed {
       --offset: min(0px, (100dvh - 6rem - 500px) / 2);
     }
-  }
 
-  /* The same heights: the drawer starts 250 px above the middle of the screen, so with enlarged
-    text 6rem less than the screen still reaches below it. At 100 % this limit is above 500 px. */
-  @media (min-width: 768px) and (min-height: 596px) {
+    /* The drawer starts 250 px above the middle of the screen, so with enlarged text 6rem less
+      than the screen still reaches below it. At 100 % this limit is above 500 px. */
     .open-drawer {
       max-height: min(100dvh - 6rem, 50dvh + 250px - 1rem);
     }
