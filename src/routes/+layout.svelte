@@ -112,8 +112,9 @@
   }
 </script>
 
-<div class="flex flex-col h-screen overflow-hidden">
-  <main class="flex-grow flex flex-col min-h-0">
+<!-- From md a fixed shell; below, the page scrolls as a document. -->
+<div class="flex flex-col min-h-screen md:h-screen md:overflow-hidden">
+  <main class="flex-grow flex flex-col md:min-h-0">
     {#if isLoading}
       <div class="flex flex-grow items-center justify-center">
         <p>Loading...</p>
@@ -129,6 +130,11 @@
   :global(body) {
     margin: 0;
     padding: 0;
-    overflow: hidden;
+  }
+
+  @media (min-width: 768px) {
+    :global(body) {
+      overflow: hidden;
+    }
   }
 </style>

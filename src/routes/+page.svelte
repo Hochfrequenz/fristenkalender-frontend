@@ -13,10 +13,10 @@
   // sets it before the page is mounted.
   onDestroy(() => error.set(null));
 
-  // Stays set once a message has appeared: a second tap clears the message, and the button
-  // must not leave the screen with it.
-  let stuck = false;
-  $: if ($error) stuck = true;
+  // Kept once a message has appeared: a retry clears the message for a moment, and its space
+  // must stay, so that the button neither leaves the screen nor moves under the finger.
+  let lastError = "";
+  $: if ($error) lastError = $error;
 
   async function checkAuthentication() {
     if ($isAuthenticated) {
@@ -27,8 +27,9 @@
   }
 </script>
 
+<!-- A scroll box only from md: below, it would stop the button from sticking to the screen. -->
 <section
-  class="bg-fristenkalender_primary flex-grow flex flex-col overflow-y-auto"
+  class="bg-fristenkalender_primary flex-grow flex flex-col md:overflow-y-auto"
 >
   <div
     class="rounded-3xl bg-fristenkalender_secondary
@@ -72,13 +73,17 @@
     <!-- With a message, it and the button stick to the bottom of the screen: visible without
       scrolling, also when fonts or the footer arrive late. -->
     <div
-      class="z-10 flex flex-col items-center {stuck
+      class="z-10 flex flex-col items-center {lastError
         ? 'sticky bottom-0 -mx-4 rounded-2xl bg-fristenkalender_secondary px-4 pb-2'
         : 'relative mt-10'}"
     >
       {#if $error}
         <p role="alert" class="my-4 text-center text-sm text-red-800">
           {$error}
+        </p>
+      {:else if lastError}
+        <p aria-hidden="true" class="invisible my-4 text-center text-sm">
+          {lastError}
         </p>
       {/if}
       <button

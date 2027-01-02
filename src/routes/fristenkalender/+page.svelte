@@ -62,10 +62,12 @@
   }
 </script>
 
-<div class="flex flex-col h-full bg-fristenkalender_secondary relative">
+<div
+  class="flex flex-col max-md:flex-1 md:h-full bg-fristenkalender_secondary relative"
+>
   <Header bind:selectedYear bind:selectedMonth bind:selectedType />
   <div class="flex flex-row flex-wrap justify-between">
-    <div class="flex flex-col px-24 py-12">
+    <div class="flex flex-col pl-12 pr-4 py-4 md:px-24 md:py-12">
       <h1 class="text-2xl font-medium text-black/70">
         {monthNameMap[selectedMonth].charAt(0).toUpperCase() +
           monthNameMap[selectedMonth].slice(1)}
@@ -76,13 +78,13 @@
           ?.label || "alle"}
       </h2>
     </div>
-    <div class="px-24 py-12">
+    <div class="pl-12 pr-4 py-4 md:px-24 md:py-12">
       <a href={resolve("werktage/")} class="text-black/70 underline">
         Werktage berechnen
       </a>
     </div>
   </div>
-  <div class="flex-1 min-h-0 px-24 pb-8">
+  <div class="pl-12 pr-4 py-4 md:flex-1 md:min-h-0 md:px-24 md:pt-0 md:pb-8">
     <CalendarTable {selectedYear} {selectedMonth} {selectedType} />
   </div>
   <GlossaryToggle />
