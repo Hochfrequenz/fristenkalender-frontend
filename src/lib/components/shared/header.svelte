@@ -45,7 +45,11 @@
     class="flex w-full flex-wrap items-center gap-3 md:w-auto md:min-w-0 md:flex-nowrap"
   >
     <div class="flex-none pl-3">
-      <a href={resolve("/")} title="landingpage">
+      <a
+        href={resolve("/")}
+        title="landingpage"
+        class="inline-flex items-center justify-center min-w-10 min-h-10 md:inline md:min-w-0 md:min-h-0"
+      >
         <IconSymbol size={23} />
       </a>
     </div>

@@ -21,7 +21,7 @@
   type="button"
   on:click={copy}
   aria-label={copied ? "Kopiert" : "Kopieren"}
-  class="flex-none inline-flex items-center justify-center w-8 h-8 rounded-lg text-black/70
+  class="flex-none inline-flex items-center justify-center w-10 h-10 md:w-8 md:h-8 rounded-lg text-black/70
     hover:bg-black/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-fristenkalender_tone
     transition-colors duration-300"
 >

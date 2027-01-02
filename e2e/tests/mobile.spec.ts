@@ -1160,3 +1160,291 @@ test("legal footer: one row from 768 px", async ({ page }) => {
   const { logo, text } = await boxesOfFooter(page);
   expect(logo.x + logo.width).toBeLessThanOrEqual(text.x);
 });
+
+// Short pages: the page fills the screen, the pills sit right on the legal footer.
+const SHORT_PAGES = [
+  { name: "calendar, empty answer", path: CALENDAR, fristen: [] },
+  { name: "calendar, one row", path: CALENDAR, fristen: FRISTEN.slice(0, 1) },
+  { name: "calendar, many rows", path: CALENDAR, fristen: FRISTEN },
+  { name: "/werktage/", path: "/werktage/", fristen: [] },
+];
+
+for (const viewport of PHONES) {
+  for (const { name, path, fristen } of SHORT_PAGES) {
+    test(`${name}: no gap above the legal footer at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openPage(page, path, fristen);
+      const pills = page.locator("footer", {
+        has: page.getByRole("link", { name: "AHB-Tabellen" }),
+      });
+      await expect(async () => {
+        const above = (await pills.boundingBox())!;
+        const below = (await legalFooter(page).boundingBox())!;
+        expect(Math.abs(below.y - above.y - above.height)).toBeLessThan(1);
+        // Nothing is left over below the footer either.
+        expect(
+          below.y + below.height + (await scrolled(page)),
+        ).toBeGreaterThanOrEqual(viewport.height - 1);
+      }).toPass({ timeout: 5000 });
+    });
+  }
+}
+
+// Below md the small links and buttons have a tap area of 40 px.
+
+// The fullest footer: a release tag, the backend version and the reach measurement.
+async function fillFooter(page: Page) {
+  await page.addInitScript(() => {
+    window.__APP_CONFIG__ = {
+      umamiWebsiteId: "11111111-2222-3333-4444-555555555555",
+    };
+  });
+  // Nothing is measured or fetched from outside.
+  await page.route(
+    (url) => url.hostname !== "localhost",
+    (route) => route.abort(),
+  );
+  await page.route(
+    (url) => ["/version", "/version.json"].includes(url.pathname),
+    (route) =>
+      route.fulfill({
+        json: { version_tag: "v0.12.0-rc2", tag: "v2.7.0" },
+        headers: { "access-control-allow-origin": "*" },
+      }),
+  );
+}
+
+async function expectFortyHigh(target: Locator) {
+  await expect(target).toBeVisible();
+  expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+}
+
+async function expectFortySquare(target: Locator) {
+  await expectFortyHigh(target);
+  expect((await target.boundingBox())!.width).toBeGreaterThanOrEqual(40);
+}
+
+// Pairs of links in the footers whose tap areas lie on each other.
+const overlappingFooterLinks = (page: Page) =>
+  page.evaluate(() => {
+    const links = [...document.querySelectorAll("footer a")].map(
+      (e) => [e.textContent!.trim(), e.getBoundingClientRect()] as const,
+    );
+    return links.flatMap(([name, a], i) =>
+      links
+        .slice(i + 1)
+        .filter(
+          ([, b]) =>
+            a.left < b.right - 0.5 &&
+            b.left < a.right - 0.5 &&
+            a.top < b.bottom - 0.5 &&
+            b.top < a.bottom - 0.5,
+        )
+        .map(([other]) => `${name} / ${other}`),
+    );
+  });
+
+for (const viewport of [...PHONES, SMALL_PHONE]) {
+  const size = `${viewport.width}x${viewport.height}`;
+
+  test(`tap targets: the legal footer of / at ${size}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await fillFooter(page);
+    await openPage(page, "/");
+    await expect(page.getByText("(API: v2.7.0)")).toBeVisible();
+
+    const links = page.locator("footer a");
+    await expect(links).toHaveCount(10);
+    for (const link of await links.all()) await expectFortyHigh(link);
+    await expectFortySquare(links.first());
+    expect(await overlappingFooterLinks(page)).toEqual([]);
+    expect((await legalFooter(page).boundingBox())!.height).toBeLessThanOrEqual(
+      220,
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(viewport.width);
+  });
+
+  test(`tap targets: pills, page links and logo at ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    for (const name of PILLS) {
+      await expectFortyHigh(page.getByRole("link", { name, exact: true }));
+    }
+    expect(await overlappingFooterLinks(page)).toEqual([]);
+    await expectFortyHigh(
+      page.getByRole("link", { name: "Werktage berechnen" }),
+    );
+    const logo = page.locator('header a[title="landingpage"]');
+    await expectFortySquare(logo);
+
+    await openPage(page, "/werktage/");
+    await expectFortySquare(logo);
+    await expectFortyHigh(
+      page.locator("header").getByRole("link", { name: "Fristenkalender" }),
+    );
+  });
+
+  test(`tap targets: copy buttons at ${size}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, "/mcp-info/");
+    const copy = page.getByRole("button", { name: "Kopieren" });
+    expect(await copy.count()).toBeGreaterThan(5);
+    for (const button of await copy.all()) await expectFortySquare(button);
+    expect(await outsideSideways(page)).toEqual([]);
+  });
+}
+
+test("tap targets: sizes from 768 px are as before", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const height = async (target: Locator) =>
+    (await target.boundingBox())!.height;
+
+  await openPage(page, CALENDAR);
+  expect(
+    await height(page.getByRole("link", { name: "Impressum" })),
+  ).toBeLessThan(25);
+  expect(
+    await height(page.getByRole("link", { name: "MaKo-Prozesse" })),
+  ).toBeLessThan(35);
+  expect(
+    await height(page.getByRole("link", { name: "Werktage berechnen" })),
+  ).toBeLessThan(25);
+
+  await openPage(page, "/mcp-info/");
+  const copy = page.getByRole("button", { name: "Kopieren" }).first();
+  expect((await copy.boundingBox())!.width).toBe(32);
+});
+
+// Below md the legal footer is high. The closed Glossar drawer keeps its place in
+// the middle of the screen and lies above the footer, which leaves it a free strip.
+
+// Around the points where the footer changes its height, and in between.
+const SWEEP_WIDTHS = [
+  479,
+  480,
+  499,
+  500,
+  539,
+  540,
+  564,
+  565,
+  767,
+  ...Array.from({ length: 32 }, (_, i) => 320 + i * 14),
+];
+const SWEEP_HEIGHTS = [400, 434, 500, 584, 650, 768, 900];
+
+// What is wrong with the closed Glossar at this scroll position.
+const glossaryFaults = (page: Page, position: "start" | "end") =>
+  page.evaluate(async (position) => {
+    window.scrollTo(
+      0,
+      position === "start" ? 0 : document.documentElement.scrollHeight,
+    );
+    await new Promise(requestAnimationFrame);
+    const faults: string[] = [];
+    const button = document
+      .querySelector('img[alt="Open glossary"]')!
+      .closest("button")!;
+    const label = [...document.querySelectorAll("span")].find(
+      (e) => e.textContent!.trim() === "GLOSSAR",
+    )!;
+    const drawer = button.parentElement!;
+    const headerEnd = document
+      .querySelector("header")!
+      .getBoundingClientRect().bottom;
+    const visible = (element: Element, points: [number, number][]) => {
+      const r = element.getBoundingClientRect();
+      return points.every(([x, y]) => {
+        const hit = document.elementFromPoint(
+          r.x + r.width * x,
+          r.y + r.height * y,
+        );
+        return element === button ? button.contains(hit) : drawer.contains(hit);
+      });
+    };
+    const middle = (element: Element) => {
+      const r = element.getBoundingClientRect();
+      return r.y + r.height / 2;
+    };
+    // The label sits in the middle of the screen; a header reaching down to it hides it.
+    if (Math.abs(middle(label) - window.innerHeight / 2) > 1) {
+      faults.push("label moved");
+    }
+    if (
+      headerEnd <= label.getBoundingClientRect().top &&
+      !visible(label, [
+        [0.5, 0.02],
+        [0.5, 0.5],
+        [0.5, 0.98],
+      ])
+    ) {
+      faults.push("label covered");
+    }
+    if (
+      headerEnd <= button.getBoundingClientRect().top &&
+      !visible(button, [
+        [0.5, 0.5],
+        [0.5, 0.1],
+        [0.5, 0.9],
+        [0.1, 0.5],
+        [0.9, 0.5],
+      ])
+    ) {
+      faults.push("button covered");
+    }
+    // The strip must not lie on anything of the legal footer.
+    const footer = [...document.querySelectorAll("footer")].pop()!;
+    for (const link of footer.querySelectorAll("a")) {
+      if (link.getBoundingClientRect().left < 40) {
+        faults.push(`under the strip: ${link.textContent!.trim() || "logo"}`);
+      }
+    }
+    return faults;
+  }, position);
+
+test("glossary: the closed button and label stay clear of header and footer below md", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await fillFooter(page);
+  await openPage(page, CALENDAR);
+  await expect(page.getByText("(API: v2.7.0)")).toBeVisible();
+
+  const faults: string[] = [];
+  for (const height of SWEEP_HEIGHTS) {
+    for (const width of SWEEP_WIDTHS) {
+      await page.setViewportSize({ width, height });
+      for (const position of ["start", "end"] as const) {
+        for (const fault of await glossaryFaults(page, position)) {
+          faults.push(`${width}x${height} ${position}: ${fault}`);
+        }
+      }
+    }
+  }
+  expect(faults).toEqual([]);
+});
+
+test("glossary: the legal footer leaves the strip free after navigating to the calendar", async ({
+  page,
+}) => {
+  await openPage(page, "/werktage/");
+  const logo = legalFooter(page).getByRole("link").first();
+  const left = async () => (await logo.boundingBox())!.x;
+  const before = await left();
+
+  await page
+    .locator("header")
+    .getByRole("link", { name: "Fristenkalender" })
+    .tap();
+  await expect(
+    page.getByRole("button", { name: "Open glossary" }),
+  ).toBeVisible();
+  // Centred in what the 40 px strip leaves over.
+  await expect.poll(left).toBe(before + 20);
+});

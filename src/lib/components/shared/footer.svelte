@@ -5,6 +5,7 @@
   import { IconHeart, IconLogo } from "#lib/components/index.ts";
   import { API_BASE_URL } from "#lib/config/api.ts";
   import { asset, resolve } from "$app/paths";
+  import { page } from "$app/state";
 
   export let background = "bg-fristenkalender_secondary";
 
@@ -49,25 +50,36 @@
   });
 </script>
 
+<!-- Below md the footer is high and reaches the closed Glossar drawer of the calendar:
+  there it lies under the drawer and leaves it a 40 px strip on the left. -->
 <footer
-  class="flex flex-col md:flex-row items-center {background} px-3 py-2 z-[60]"
+  class="flex flex-col md:flex-row items-center {background} md:px-3 md:py-2 {page
+    .route.id === '/fristenkalender'
+    ? 'pl-10 z-40 md:z-[60]'
+    : 'px-2 z-[60]'}"
 >
   <div class="flex-none">
-    <a href="https://hochfrequenz.de" title="landingpage">
+    <a
+      href="https://hochfrequenz.de"
+      title="landingpage"
+      class="inline-flex items-center justify-center min-w-10 min-h-10 align-top md:inline md:min-w-0 md:min-h-0 md:align-baseline"
+    >
       <IconLogo />
     </a>
   </div>
 
   <div class="w-full md:w-auto md:flex-1 flex justify-center">
-    <div class="flex items-center text-sm text-black/70 space-x-1 text-center">
-      <p class="flex items-center flex-wrap justify-center">
+    <div
+      class="flex items-center text-sm text-black/70 space-x-1 text-center [@media(max-width:359px)]:text-xs"
+    >
+      <p class="md:flex md:items-center md:flex-wrap md:justify-center">
         © {currentYear}
         {#if frontendVersion || backendVersion}
           -
           {#if frontendVersion}
             <a
               href={resolve("version/")}
-              class="hover:underline font-bold mx-1"
+              class="hover:underline font-bold mx-1 inline-flex items-center min-h-10 md:block md:min-h-0"
               title="Frontend version"
             >
               {frontendVersion}
@@ -83,7 +95,7 @@
         <IconHeart />
         by
         <a
-          class="ml-1 mr-2 hover:underline font-bold"
+          class="ml-1 mr-2 hover:underline font-bold inline-flex items-center min-h-10 md:block md:min-h-0"
           target="_blank"
           rel="noopener noreferrer"
           href="https://hochfrequenz.de"
@@ -92,7 +104,7 @@
         </a>
         |
         <a
-          class="font-bold ml-2 hover:underline"
+          class="font-bold ml-2 hover:underline inline-flex items-center min-h-10 md:block md:min-h-0"
           target="_blank"
           rel="noopener noreferrer"
           href="https://www.hochfrequenz.de/#fristenkalender"
@@ -103,8 +115,11 @@
           um unseren aktuellsten Fristenkalender als PDF anzufordern
         </span>
         |
+        <!-- Below md the links get their own lines: 40 px high each, the footer
+          stays within the height of #624. -->
+        <br class="md:hidden" />
         <a
-          class="mx-2 hover:underline"
+          class="mx-2 hover:underline inline-flex items-center min-h-10 md:block md:min-h-0"
           target="_blank"
           rel="noopener noreferrer"
           href="{API_BASE_URL}/docs"
@@ -112,10 +127,15 @@
           API
         </a>
         |
-        <a class="mx-2 hover:underline" href={resolve("mcp-info/")}>MCP</a>
+        <a
+          class="mx-2 hover:underline inline-flex items-center min-h-10 md:block md:min-h-0"
+          href={resolve("mcp-info/")}
+        >
+          MCP
+        </a>
         |
         <a
-          class="mx-2 hover:underline"
+          class="mx-2 hover:underline inline-flex items-center min-h-10 md:block md:min-h-0"
           target="_blank"
           rel="noopener noreferrer"
           href="https://github.com/Hochfrequenz/fristenkalender-frontend/"
@@ -124,7 +144,7 @@
         </a>
         |
         <a
-          class="mx-2 hover:underline"
+          class="mx-2 hover:underline inline-flex items-center min-h-10 md:block md:min-h-0"
           target="_blank"
           rel="noopener noreferrer"
           href="https://www.hochfrequenz.de/datenschutz/"
@@ -133,13 +153,16 @@
         </a>
         {#if reachMeasurementConfigured}
           |
-          <a class="mx-2 hover:underline" href={resolve("reichweitenmessung/")}>
+          <a
+            class="mx-2 hover:underline inline-flex items-center min-h-10 md:block md:min-h-0"
+            href={resolve("reichweitenmessung/")}
+          >
             Reichweitenmessung
           </a>
         {/if}
         |
         <a
-          class="mx-2 hover:underline"
+          class="mx-2 hover:underline inline-flex items-center min-h-10 md:block md:min-h-0"
           target="_blank"
           rel="noopener noreferrer"
           href="https://www.hochfrequenz.de/impressum/"
