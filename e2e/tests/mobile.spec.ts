@@ -59,6 +59,38 @@ for (const viewport of PHONES) {
   });
 }
 
+// From md the card is a third of the window, too narrow for "Fristenkalender" below about 900 px.
+for (const viewport of [
+  { width: 768, height: 1024 },
+  { width: 800, height: 1024 },
+  { width: 900, height: 800 },
+  { width: 844, height: 390 },
+]) {
+  test(`landing page: the heading stays inside the card at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    // The box of the text, not of the h1: a long word sticks out of the h1's own box.
+    const text = await heading.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const { left, right } = range.getBoundingClientRect();
+      return { left, right };
+    });
+    const card = (await page.locator("section > div").boundingBox())!;
+    expect(text.left).toBeGreaterThanOrEqual(card.x);
+    expect(text.right).toBeLessThanOrEqual(card.x + card.width);
+    expect(await heading.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(
+      0,
+    );
+  });
+}
+
 // Records where the button is in every frame, also while a retry has cleared the message.
 async function watchPosition(button: Locator) {
   await button.evaluate((element) => {
