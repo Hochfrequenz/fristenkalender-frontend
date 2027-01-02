@@ -1,5 +1,6 @@
 import type { LogoutOptions } from "@auth0/auth0-spa-js";
 import { Auth0Client, createAuth0Client, User } from "@auth0/auth0-spa-js";
+import { get } from "svelte/store";
 
 import config from "#src/auth/auth_config.ts";
 import { error, isAuthenticated, user } from "#src/store.ts";
@@ -69,7 +70,12 @@ async function createClient(): Promise<Auth0Client> {
 
 /** Redirects to the login provider; if that cannot be started, the `error` store says so. */
 async function loginWithRedirect(): Promise<void> {
+  const isRetry = get(error) !== null;
   error.set(null);
+  // A retry can fail at once with the same text: leave the gap long enough to be seen.
+  if (isRetry) {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
   try {
     // Creating the client at page load may have failed; try again.
     if (!auth0Client) {
@@ -85,6 +91,11 @@ async function loginWithRedirect(): Promise<void> {
   }
 }
 
+/** Says in the `error` store that the return from the login failed. */
+function reportFailedReturn(): void {
+  error.set("Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut.");
+}
+
 /** Completes the login and returns the in-app path the user originally asked for, if any. */
 async function handleRedirectCallback(): Promise<string | undefined> {
   try {
@@ -94,6 +105,7 @@ async function handleRedirectCallback(): Promise<string | undefined> {
     return isSafeReturnTo(appState?.returnTo) ? appState.returnTo : undefined;
   } catch (e) {
     console.error(e);
+    reportFailedReturn();
     return undefined;
   }
 }
@@ -137,6 +149,7 @@ const auth = {
   createClient,
   loginWithRedirect,
   handleRedirectCallback,
+  reportFailedReturn,
   rememberReturnTo,
   logout,
   updateAuthStore,
