@@ -13,6 +13,11 @@
   // sets it before the page is mounted.
   onDestroy(() => error.set(null));
 
+  // Stays set once a message has appeared: a second tap clears the message, and the button
+  // must not leave the screen with it.
+  let stuck = false;
+  $: if ($error) stuck = true;
+
   async function checkAuthentication() {
     if ($isAuthenticated) {
       goto(resolve("fristenkalender/"));
@@ -67,7 +72,7 @@
     <!-- With a message, it and the button stick to the bottom of the screen: visible without
       scrolling, also when fonts or the footer arrive late. -->
     <div
-      class="z-10 flex flex-col items-center {$error
+      class="z-10 flex flex-col items-center {stuck
         ? 'sticky bottom-0 -mx-4 rounded-2xl bg-fristenkalender_secondary px-4 pb-2'
         : 'relative mt-10'}"
     >
