@@ -81,7 +81,8 @@ test.describe("MCP control and panel", () => {
   test("has exactly three rows and no other text", async ({ page }) => {
     await open(page);
     await control(page).click();
-    const rows = panel(page).locator("> *");
+    // Visible ones: the close row exists for phones only.
+    const rows = panel(page).locator("> *:visible");
     await expect(rows).toHaveCount(3);
     // Row texts, copy buttons (icons only) and the family row: nothing else is on screen.
     await expect(rows.nth(0)).toHaveText(own.mcpUrl);
@@ -98,7 +99,7 @@ test.describe("MCP control and panel", () => {
   }) => {
     await open(page);
     await control(page).click();
-    const rows = panel(page).locator("> *");
+    const rows = panel(page).locator("> *:visible");
     await expect(rows.nth(0).locator("code")).toHaveText(own.mcpUrl);
     await expect(rows.nth(1).locator("p")).toHaveText(QUESTION_MARCH_2027);
     // No outer quotation marks.
@@ -127,7 +128,7 @@ test.describe("MCP control and panel", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await open(page);
     await control(page).click();
-    const rows = panel(page).locator("> *");
+    const rows = panel(page).locator("> *:visible");
     for (const [i, selector] of [
       [0, "code"],
       [1, "p"],
