@@ -13,13 +13,13 @@
   class="flex items-center {background} {besideGlossar ? 'pl-9 md:pl-0' : ''}"
 >
   <div
-    class="flex-1 flex justify-center p-[0.5em] {besideGlossar
+    class="min-w-0 flex-1 flex justify-center p-[0.5em] {besideGlossar
       ? 'px-0 md:px-[0.5em]'
       : ''}"
   >
     <div
-      class="flex flex-wrap items-center justify-center text-sm text-black/70 text-center {besideGlossar
-        ? '[&>a]:mx-1 md:[&>a]:mx-2'
+      class="flex min-w-0 flex-wrap items-center justify-center text-sm text-black/70 text-center {besideGlossar
+        ? '[&>a]:mx-1 [&>a]:max-w-[calc(100%-0.5rem)] md:[&>a]:mx-2 md:[&>a]:max-w-none'
         : ''}"
     >
       <a

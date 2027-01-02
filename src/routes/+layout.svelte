@@ -112,8 +112,18 @@
   }
 </script>
 
-<!-- From md a fixed shell; below, the page scrolls as a document. -->
-<div class="flex flex-col min-h-screen md:h-screen md:overflow-hidden">
+<!-- From md a fixed shell; below, the page scrolls as a document.
+
+  With enlarged text, header and footers of the calendar are higher than many screens. Its shell
+  is then at least 120px high for every pixel of font size above 16 (1920px at 200 %), and the
+  document scrolls. At 100 % this adds nothing. A media query cannot do this: rem there is not
+  the root font size. -->
+<div
+  class="flex flex-col min-h-screen md:overflow-hidden {page.route.id ===
+  '/fristenkalender'
+    ? 'md:h-[max(100vh,calc((1rem-16px)*120))]'
+    : 'md:h-screen'}"
+>
   <main class="flex-grow flex flex-col md:min-h-0">
     {#if isLoading}
       <div class="flex flex-grow items-center justify-center">
@@ -133,8 +143,9 @@
   }
 
   @media (min-width: 768px) {
+    /* Scrolls only if the shell is higher than the screen. */
     :global(body) {
-      overflow: hidden;
+      overflow-x: hidden;
     }
   }
 </style>

@@ -67,7 +67,12 @@
 >
   <Header bind:selectedYear bind:selectedMonth bind:selectedType />
   <div class="flex flex-row flex-wrap justify-between">
-    <div class="flex flex-col pl-12 pr-4 py-4 md:px-24 md:py-12">
+    <!-- With enlarged text "Netzzugangsthemen" is wider than a phone: the block may shrink below
+      its longest word, which then breaks. -->
+    <div
+      lang="de"
+      class="flex min-w-0 flex-col hyphens-auto break-words pl-12 pr-4 py-4 md:px-24 md:py-12"
+    >
       <h1 class="text-2xl font-medium text-black/70">
         {monthNameMap[selectedMonth].charAt(0).toUpperCase() +
           monthNameMap[selectedMonth].slice(1)}
