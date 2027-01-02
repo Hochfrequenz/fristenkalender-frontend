@@ -531,10 +531,8 @@ for (const viewport of [...PHONES, { width: 320, height: 568 }]) {
       expect(box.height).toBeGreaterThanOrEqual(44);
       await expectPanelReachable(dialog);
       expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth - window.innerWidth,
-        ),
-      ).toBeLessThanOrEqual(0);
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(viewport.width);
 
       await close.tap();
       await expect(dialog).toBeHidden();
@@ -691,15 +689,18 @@ const nestedScrollers = (page: Page) =>
       .map((e) => `${e.tagName}.${e.getAttribute("class")}`),
   );
 
+// Under isMobile window.innerWidth grows with the page: compare with the configured width.
 const outsideSideways = (page: Page) =>
-  page.evaluate(() =>
-    [...document.querySelectorAll("a, button, select, input")]
-      .filter((e) => !e.closest(".fixed") && e.getClientRects().length > 0)
-      .filter((e) => {
-        const box = e.getBoundingClientRect();
-        return box.left < 0 || box.right > window.innerWidth;
-      })
-      .map((e) => e.outerHTML.slice(0, 80)),
+  page.evaluate(
+    (width) =>
+      [...document.querySelectorAll("a, button, select, input")]
+        .filter((e) => !e.closest(".fixed") && e.getClientRects().length > 0)
+        .filter((e) => {
+          const box = e.getBoundingClientRect();
+          return box.left < 0 || box.right > width;
+        })
+        .map((e) => e.outerHTML.slice(0, 80)),
+    page.viewportSize()!.width,
   );
 
 for (const viewport of PHONES) {
@@ -1062,13 +1063,23 @@ async function swipeDrawerToEnd(page: Page) {
   }).toPass({ timeout: 10000 });
 }
 
-for (const viewport of [
+const NARROW_DRAWERS = [
   ...PHONES,
   SMALL_PHONE,
   // Short landscape and the widest window below md.
   { width: 667, height: 375 },
   { width: 767, height: 900 },
-]) {
+];
+// Low windows: phones held sideways, and from md also a zoomed desktop browser.
+const LOW_DRAWERS = [
+  { width: 568, height: 320 },
+  { width: 844, height: 390 },
+  { width: 768, height: 600 },
+  { width: 960, height: 540 },
+  { width: 1024, height: 600 },
+];
+
+for (const viewport of [...NARROW_DRAWERS, ...LOW_DRAWERS]) {
   const size = `${viewport.width}x${viewport.height}`;
 
   for (const where of ["top", "end"] as const) {
@@ -1112,6 +1123,10 @@ for (const viewport of [
       expect(await panel.evaluate((e) => e.scrollTop)).toBe(0);
     });
   }
+}
+
+for (const viewport of NARROW_DRAWERS) {
+  const size = `${viewport.width}x${viewport.height}`;
 
   test(`Glossar drawer: both buttons are 40 px, mouse and keyboard at ${size}`, async ({
     page,
@@ -1138,6 +1153,57 @@ for (const viewport of [
     await expect(close).toBeFocused();
     await page.keyboard.press("Enter");
     await expectDrawerClosed(page);
+  });
+}
+
+// The header is high and the screen low: the closed Glossar sits below the header.
+for (const viewport of [
+  { width: 568, height: 320 },
+  { width: 667, height: 375 },
+]) {
+  test(`Glossar closed: label and button below the header at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    const { open } = glossary(page);
+    const label = page.getByText("GLOSSAR");
+    const header = (await page.locator("header").boundingBox())!;
+
+    const labelBox = (await label.boundingBox())!;
+    expect(labelBox.y).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(await uncovered(label)).toBe(true);
+    await expect(open).toBeInViewport({ ratio: 1 });
+    const button = (await open.boundingBox())!;
+    expect(button.y).toBeGreaterThanOrEqual(labelBox.y + labelBox.height);
+
+    await swipeToEnd(page);
+    await expect(label).toBeInViewport({ ratio: 1 });
+    await expect(open).toBeInViewport({ ratio: 1 });
+    expect(await uncovered(open)).toBe(true);
+  });
+}
+
+// From 800 px height the desktop drawer is as before: below header and footer.
+for (const viewport of [
+  { width: 768, height: 1024 },
+  { width: 1280, height: 800 },
+]) {
+  test(`Glossar drawer: unchanged on a high window at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, CALENDAR);
+    const { open, panel } = glossary(page);
+    await open.click();
+    await expect.poll(async () => (await panel.boundingBox())!.x).toBe(0);
+    const box = (await panel.boundingBox())!;
+    expect([box.y, box.height]).toEqual([(viewport.height - 500) / 2, 488]);
+    expect(
+      await panel.evaluate(
+        (e) => getComputedStyle(e.closest(".fixed")!).zIndex,
+      ),
+    ).toBe("50");
   });
 }
 
@@ -1211,13 +1277,15 @@ for (const viewport of [...PHONES, { width: 767, height: 900 }]) {
     expect(
       await legalFooter(page)
         .locator("*")
-        .evaluateAll((elements) =>
-          elements
-            .filter((e) => {
-              const box = e.getBoundingClientRect();
-              return box.left < 0 || box.right > window.innerWidth;
-            })
-            .map((e) => e.outerHTML.slice(0, 80)),
+        .evaluateAll(
+          (elements, width) =>
+            elements
+              .filter((e) => {
+                const box = e.getBoundingClientRect();
+                return box.left < 0 || box.right > width;
+              })
+              .map((e) => e.outerHTML.slice(0, 80)),
+          viewport.width,
         ),
     ).toEqual([]);
     await expectFooterLinksTappable(page);

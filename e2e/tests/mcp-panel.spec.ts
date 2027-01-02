@@ -282,10 +282,8 @@ test.describe("MCP control and panel", () => {
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(375);
     expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth === window.innerWidth,
-      ),
-    ).toBe(true);
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(page.viewportSize()!.width);
   });
 
   for (const width of [768, 1024, 1280, 1440]) {
@@ -342,10 +340,8 @@ test.describe("MCP control and panel", () => {
       expect(overlap(mcp, download)).toBe(false);
       expect(overlap(download, logout)).toBe(false);
       expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth === window.innerWidth,
-        ),
-      ).toBe(true);
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(page.viewportSize()!.width);
       // The download and logout keep their names when their words give way.
       await expect(
         page.getByRole("button", { name: "Download Jahreskalender ICS" }),
