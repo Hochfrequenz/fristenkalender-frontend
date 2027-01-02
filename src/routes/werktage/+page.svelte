@@ -134,8 +134,10 @@
 <div
   class="flex flex-col flex-1 md:flex-initial md:min-h-full bg-fristenkalender_secondary relative"
 >
+  <!-- With the MCP panel open above the footer: the panel is inside. -->
   <header
-    class="flex items-center justify-between gap-4 bg-fristenkalender_primary px-3 py-2 z-[60]"
+    class="flex items-center justify-between gap-4 bg-fristenkalender_primary px-3 py-2 z-[60]
+      has-[#mcp-panel:not([hidden])]:z-[80]"
   >
     <div class="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0">
       <div class="flex-none pl-1 sm:pl-3">

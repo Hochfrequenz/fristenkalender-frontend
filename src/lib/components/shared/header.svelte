@@ -37,8 +37,10 @@
 
 <svelte:window on:keydown={onKeydown} />
 
+<!-- With the MCP panel open above the footer and the open Glossar drawer: the panel is inside. -->
 <header
-  class="flex flex-wrap items-center gap-x-4 gap-y-2 {background} px-3 py-2 z-[60]"
+  class="flex flex-wrap items-center gap-x-4 gap-y-2 {background} px-3 py-2 z-[60]
+    has-[#mcp-panel:not([hidden])]:z-[80]"
 >
   <!-- From md one unbreakable block: title and selects shrink before anything wraps. -->
   <div
