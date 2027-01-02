@@ -5,9 +5,7 @@ export default {
     extend: {
       // mcpword: from here on the MCP control shows the word beside its icon.
       // btnwords: from here on download and logout show their words, below only the icon.
-      // mcppanel: from here on the panel hangs from the control (below, it spans the viewport).
-      // Same width as md: from there the control is always at the right end of the header.
-      screens: { mcpword: "96rem", mcppanel: "768px", btnwords: "92rem" },
+      screens: { mcpword: "96rem", btnwords: "92rem" },
       colors: {
         off_white: "#E7E6E5",
         ahb_primary: "#ff569c",

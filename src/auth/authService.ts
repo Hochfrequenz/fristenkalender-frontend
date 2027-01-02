@@ -57,6 +57,18 @@ function rememberReturnTo(path: string): void {
   }
 }
 
+/** The login keeps its transaction in sessionStorage: without it, no reload helps. */
+function canStartLoginWithStorage(): boolean {
+  const probe = "auth:probe";
+  return (
+    bestEffort(() => {
+      window.sessionStorage.setItem(probe, probe);
+      window.sessionStorage.removeItem(probe);
+      return true;
+    }) ?? false
+  );
+}
+
 function isDevelopmentEnvironment(): boolean {
   return import.meta.env.DEV || window.location.hostname === "localhost";
 }
@@ -101,7 +113,9 @@ async function loginWithRedirect(): Promise<void> {
   } catch (e) {
     console.error(e);
     error.set(
-      "Die Anmeldung konnte nicht gestartet werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut.",
+      canStartLoginWithStorage()
+        ? "Die Anmeldung konnte nicht gestartet werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut."
+        : "Die Anmeldung konnte nicht gestartet werden, weil Ihr Browser das Speichern von Website-Daten blockiert. Bitte erlauben Sie Cookies und Website-Daten für diese Seite und versuchen Sie es erneut.",
     );
   }
 }

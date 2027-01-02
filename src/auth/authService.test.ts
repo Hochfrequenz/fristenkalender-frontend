@@ -30,9 +30,12 @@ const BLOCKED = {
     vi.spyOn(window, "sessionStorage", "get").mockImplementation(denied);
   },
   "setItem and removeItem throw": () => {
-    for (const storage of [window.localStorage, window.sessionStorage]) {
-      vi.spyOn(storage, "setItem").mockImplementation(denied);
-      vi.spyOn(storage, "removeItem").mockImplementation(denied);
+    // A stand-in: happy-dom's Storage is a proxy, and spies on its methods outlive restoreAllMocks.
+    const full = { getItem: () => null, setItem: denied, removeItem: denied };
+    for (const storage of ["localStorage", "sessionStorage"] as const) {
+      vi.spyOn(window, storage, "get").mockReturnValue(
+        full as unknown as typeof window.localStorage,
+      );
     }
   },
 };
@@ -83,5 +86,46 @@ describe.each(Object.entries(BLOCKED))("when %s", (_, block) => {
 
   it("checks the session without throwing", async () => {
     await expect(auth.checkAuth()).resolves.toBe(false);
+  });
+});
+
+const START_FAILED =
+  "Die Anmeldung konnte nicht gestartet werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut.";
+const STORAGE_BLOCKED =
+  "Die Anmeldung konnte nicht gestartet werden, weil Ihr Browser das Speichern von Website-Daten blockiert. Bitte erlauben Sie Cookies und Website-Daten für diese Seite und versuchen Sie es erneut.";
+
+// The login keeps its transaction in sessionStorage: without it, no reload helps.
+describe("when the login cannot be started", () => {
+  beforeEach(() => {
+    client.loginWithRedirect.mockRejectedValue(new Error("failed"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it.each(Object.entries(BLOCKED))(
+    "names the browser storage as the cause: %s",
+    async (_, block) => {
+      block();
+
+      await auth.loginWithRedirect();
+
+      expect(get(error)).toBe(STORAGE_BLOCKED);
+    },
+  );
+
+  it.each([
+    ["the storage works", () => {}],
+    [
+      // The login does not need window.localStorage to start.
+      "only window.localStorage throws",
+      () => {
+        vi.spyOn(window, "localStorage", "get").mockImplementation(denied);
+      },
+    ],
+  ])("advises a reload when %s", async (_, block) => {
+    block();
+
+    await auth.loginWithRedirect();
+
+    expect(get(error)).toBe(START_FAILED);
   });
 });

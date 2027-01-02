@@ -8,8 +8,9 @@ const LANDING_URL = `${APP}/`;
 // The login service is simulated: no request reaches a real tenant.
 const PROVIDER = "login.invalid";
 const DEEP_LINKS = ["/fristenkalender/", "/werktage/"];
-const START_FAILED =
-  "Die Anmeldung konnte nicht gestartet werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut.";
+// No advice to reload: that cannot help while the browser refuses to store.
+const STORAGE_BLOCKED =
+  "Die Anmeldung konnte nicht gestartet werden, weil Ihr Browser das Speichern von Website-Daten blockiert. Bitte erlauben Sie Cookies und Website-Daten für diese Seite und versuchen Sie es erneut.";
 
 type Blocked = "everything" | "localStorage" | "writing";
 
@@ -81,7 +82,7 @@ for (const [what, canStartLogin] of [
       if (canStartLogin) {
         await page.waitForURL(`https://${PROVIDER}/authorize?**`);
       } else {
-        await expect(page.getByRole("alert")).toHaveText(START_FAILED);
+        await expect(page.getByRole("alert")).toHaveText(STORAGE_BLOCKED);
         expect(seen.logins).toEqual([]);
       }
       expect(seen.errors).toEqual([]);
