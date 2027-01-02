@@ -18,8 +18,9 @@
   });
 </script>
 
-<!-- A full commit id or a branch name has no place to break: it wraps anywhere. -->
-<div class="p-6">
+<!-- A full commit id or a branch name has no place to break: it wraps anywhere. From md it scrolls
+  by itself, like the other pages: with much enlarged text it is higher than the room for it. -->
+<div class="p-6 md:overflow-y-auto">
   {#if versionData}
     <div class="flex flex-col">
       <div class="flex gap-4">

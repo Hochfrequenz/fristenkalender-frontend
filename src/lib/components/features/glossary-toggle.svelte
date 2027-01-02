@@ -24,7 +24,7 @@
   Below md and 400 px of height the closed drawer sits lower, or the header would hide its label.
   The inner min() keeps its button on the screen. From md and below 640 px of height it sits lower
   only with enlarged text, by 9px for every pixel of font size above 16, to clear the higher
-  header. Where that is not enough, the style below moves it under the header. -->
+  header. Where that is not enough, the style below moves button and label under the header. -->
 <div
   class="pointer-events-none fixed left-0 -translate-y-1/2 flex h-[500px] {isOpen
     ? 'top-1/2 z-[70]'
@@ -44,6 +44,7 @@
         scroll along. -->
       <div
         bind:this={panel}
+        class:open-drawer={isOpen}
         class="pointer-events-auto [container-type:inline-size] w-90 relative shadow-lg p-3 rounded-r-lg h-full w-[calc(100vw-3rem)] max-w-[500px] max-h-[calc(100dvh-6rem)] bg-fristenkalender_primary md:w-[500px] md:max-w-none {isOpen
           ? 'overflow-y-auto overscroll-contain'
           : 'overflow-hidden'}"
@@ -195,16 +196,22 @@
 </div>
 
 <style>
-  /* Closed, the button starts below the header as measured, as far as the screen allows. offset:
-    from the drawer's middle to the button's; half: half the button. The last term is zero at 100 %
-    text, so nothing moves there. */
+  /* Closed, button and label start below the header as measured, as far as the screen allows.
+    offset: from the drawer's middle to the button's; half: half the button; label: from the
+    drawer's middle to the label's (2.25rem is half its height), which in a low window stays on
+    the screen rather than clear of the header. The last term is zero at 100 % text, so nothing
+    moves there. */
   .closed {
     --offset: 4.5rem;
     --half: calc(14px + 0.375rem);
+    --label: 0px;
     top: max(
       var(--top),
       min(
-        var(--header) - var(--offset) + var(--half),
+        max(
+          var(--header) - var(--offset) + var(--half),
+          min(var(--header) + 2.25rem, 100% - 2.25rem) - var(--label)
+        ),
         100% - var(--offset) - var(--half),
         var(--top) + (1rem - 16px) * 999
       )
@@ -215,6 +222,8 @@
     .closed {
       --offset: 0px;
       --half: calc(14px + 0.25rem);
+      /* The label sits at the button's height, not at the drawer's middle. */
+      --label: var(--offset);
     }
   }
 
@@ -223,6 +232,14 @@
   @media (min-width: 768px) and (min-height: 596px) {
     .closed {
       --offset: min(0px, (100dvh - 6rem - 500px) / 2);
+    }
+  }
+
+  /* The same heights: the drawer starts 250 px above the middle of the screen, so with enlarged
+    text 6rem less than the screen still reaches below it. At 100 % this limit is above 500 px. */
+  @media (min-width: 768px) and (min-height: 596px) {
+    .open-drawer {
+      max-height: min(100dvh - 6rem, 50dvh + 250px - 1rem);
     }
   }
 

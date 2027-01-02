@@ -74,8 +74,10 @@
 
 <svelte:document on:pointerdown={onPointerDown} on:keydown={onKeydown} />
 
+<!-- From md in a header of at most 28rem (enlarged text) the panel does not fit left of its
+  control: it then hangs from the header's right edge, at most as wide as the header. -->
 <div
-  class="relative flex-none"
+  class="relative flex-none mcppanel:[@container(max-width:28rem)]:static"
   bind:this={root}
   on:focusout={onFocusout}
   role="presentation"
@@ -109,7 +111,8 @@
     class="fixed inset-x-4 top-16 z-30 space-y-3 rounded-lg border border-fristenkalender_tone bg-white p-3 shadow-lg
       max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain scroll-pt-11
       mcppanel:absolute mcppanel:inset-x-auto mcppanel:right-0 mcppanel:top-full mcppanel:mt-2 mcppanel:w-[26rem]
-      mcppanel:max-h-none mcppanel:overflow-visible mcppanel:overscroll-auto"
+      mcppanel:max-h-none mcppanel:overflow-visible mcppanel:overscroll-auto
+      mcppanel:[@container(max-width:28rem)]:right-3 mcppanel:[@container(max-width:28rem)]:max-w-[calc(100%-1.5rem)]"
   >
     <!-- Below md the panel can lie on its own control, so it needs a way to close it. Sticky: it
          stays when the panel scrolls. Sizes in px, so that enlarged text leaves room. -->
