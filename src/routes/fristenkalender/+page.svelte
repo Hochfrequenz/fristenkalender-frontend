@@ -19,6 +19,7 @@
     .toString()
     .padStart(2, "0") as MonthValue;
   let selectedType: TypeValue = "ALL";
+  let headerHeight = 0;
 
   const reverseMonthNameMap: Record<string, MonthValue> = Object.fromEntries(
     Object.entries(monthNameMap).map(([k, v]) => [v, k as MonthValue]),
@@ -65,7 +66,12 @@
 <div
   class="flex flex-col flex-1 md:flex-initial md:h-full bg-fristenkalender_secondary relative"
 >
-  <Header bind:selectedYear bind:selectedMonth bind:selectedType />
+  <Header
+    bind:selectedYear
+    bind:selectedMonth
+    bind:selectedType
+    bind:height={headerHeight}
+  />
   <div class="flex flex-row flex-wrap justify-between">
     <!-- With enlarged text "Netzzugangsthemen" is wider than a phone: the block may shrink below
       its longest word, which then breaks. -->
@@ -95,5 +101,5 @@
   <div class="pl-12 pr-4 py-4 md:flex-1 md:min-h-0 md:px-24 md:pt-0 md:pb-8">
     <CalendarTable {selectedYear} {selectedMonth} {selectedType} />
   </div>
-  <GlossaryToggle />
+  <GlossaryToggle {headerHeight} />
 </div>
