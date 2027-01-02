@@ -68,11 +68,12 @@
     </a>
   </div>
 
-  <div class="w-full md:w-auto md:flex-1 flex justify-center">
+  <!-- min-w-0 and break-words: with enlarged text "Reichweitenmessung" is wider than a phone. -->
+  <div class="w-full min-w-0 md:w-auto md:flex-1 flex justify-center">
     <div
-      class="flex items-center text-sm text-black/70 space-x-1 text-center [@media(max-width:359px)]:text-xs"
+      class="flex min-w-0 items-center text-sm text-black/70 space-x-1 text-center [overflow-wrap:anywhere] [@media(max-width:359px)]:text-xs"
     >
-      <p class="md:flex md:items-center md:flex-wrap md:justify-center">
+      <p class="min-w-0 md:flex md:items-center md:flex-wrap md:justify-center">
         © {currentYear}
         {#if frontendVersion || backendVersion}
           -
@@ -154,7 +155,7 @@
         {#if reachMeasurementConfigured}
           |
           <a
-            class="mx-2 hover:underline inline-flex items-center min-h-10 md:block md:min-h-0"
+            class="mx-2 hover:underline inline-flex items-center min-h-10 max-w-[calc(100%-1rem)] md:block md:min-h-0 md:max-w-none"
             href={resolve("reichweitenmessung/")}
           >
             Reichweitenmessung
