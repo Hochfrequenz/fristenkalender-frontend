@@ -62,8 +62,8 @@
     >
       Der digitale Fristenkalender bringt den bewährten
       Hochfrequenz-Fristenkalender vom Wandformat direkt in Ihre Kalender-App.
-      So können alle offiziellen Fristen, beispielsweise der GPKE und MaBiS, in
-      Ihre Kalender importiert und dort als Ereignisse angezeigt werden.
+      So können alle offiziellen Fristen, beispielsweise der GeLi Gas und MaBiS,
+      in Ihre Kalender importiert und dort als Ereignisse angezeigt werden.
     </h3>
     <div class="text-hf-weiches-schwarz text-sm mt-5 opacity-50 italic">
       <span class="font-medium">DISCLAIMER:</span> Wir geben unser Bestes, dass alle
