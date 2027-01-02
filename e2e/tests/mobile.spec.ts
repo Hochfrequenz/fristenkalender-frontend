@@ -1947,3 +1947,64 @@ test("text at 200 %: the calendar can be read beside the footer at 844x390", asy
   // The table's box is high enough for several rows.
   expect(await tableBox.evaluate((e) => e.clientHeight)).toBeGreaterThan(250);
 });
+
+// What a release shows: a full commit id and a branch name, neither with a place to break.
+const BUILD = {
+  build_date: "2026-12-23T10:00:00Z",
+  commit_id: "d6404b6a1c9e4f0b8a7d2c3e5f6a7b8c9d0e1f2a",
+  version_tag: "v0.12.0-rc2",
+  build_branch: "dependabot_npm_and_yarn_sveltejs_vite_plugin_svelte_7",
+};
+
+for (const viewport of PHONES) {
+  const size = `${viewport.width}x${viewport.height}`;
+
+  test(`/version/ wraps a full-length commit id at ${size}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.route(
+      (url) => url.pathname === "/version.json",
+      (route) => route.fulfill({ json: BUILD }),
+    );
+    await openPage(page, "/version/");
+
+    for (const text of [BUILD.commit_id, BUILD.build_branch]) {
+      const value = page.getByText(text, { exact: true });
+      expect(await value.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(
+        0,
+      );
+      const box = (await value.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+    }
+    // The labels beside the long values stay on one line. The box of the text: the
+    // label's own box is stretched to the height of its row.
+    for (const label of ["commit ID:", "build branch:"]) {
+      const lines = await page.getByText(label).evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length;
+      });
+      expect(lines).toBe(1);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(viewport.width);
+  });
+}
+
+// Number() writes a hand-made year in up to 24 characters without a space.
+for (const viewport of PHONES) {
+  test(`calendar title: a long ?jahr= does not widen the page at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openPage(page, "/fristenkalender/?jahr=-123456789012345680000");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "-123456789012345680000",
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(viewport.width);
+  });
+}
