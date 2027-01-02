@@ -3,9 +3,15 @@
 
   import { IconLogin } from "#lib/components/index.ts";
   import auth from "#src/auth/authService.ts";
-  import { isAuthenticated } from "#src/store.ts";
+  import { error, isAuthenticated } from "#src/store.ts";
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
+
+  // On small phones the message could otherwise end up outside the visible part
+  // of the section: bring it into view together with the button to try again.
+  function bringIntoView(message: HTMLElement) {
+    message.parentElement?.scrollIntoView({ block: "nearest" });
+  }
 
   async function checkAuthentication() {
     if ($isAuthenticated) {
@@ -58,7 +64,16 @@
       Daten korrekt und vollständig sind – können aber trotzdem nicht ausschließen,
       dass sich vereinzelt Fehler einschleichen.
     </div>
-    <div class="mt-10 flex justify-center relative z-10">
+    <div class="mt-10 flex scroll-my-4 flex-col items-center relative z-10">
+      {#if $error}
+        <p
+          role="alert"
+          use:bringIntoView
+          class="my-4 text-center text-sm text-red-800"
+        >
+          {$error}
+        </p>
+      {/if}
       <button
         on:click={checkAuthentication}
         class="flex flex-row items-center gap-2 rounded-full bg-fristenkalender_primary text-weichesschwarz text-lg px-5 py-2
