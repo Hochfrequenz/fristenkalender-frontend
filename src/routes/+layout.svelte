@@ -117,11 +117,14 @@
   With enlarged text, header and footers of the calendar are higher than many screens. Its shell
   is then at least 120px high for every pixel of font size above 16 (1920px at 200 %), and the
   document scrolls. At 100 % this adds nothing. A media query cannot do this: rem there is not
-  the root font size. -->
+  the root font size.
+
+  In a low window the calendar's table still gets 12rem (min-h-min: the shell grows by what the
+  rest needs, and the document scrolls). -->
 <div
   class="flex flex-col min-h-screen md:overflow-hidden {page.route.id ===
   '/fristenkalender'
-    ? 'md:h-[max(100vh,calc((1rem-16px)*120))]'
+    ? 'md:h-[max(100vh,calc((1rem-16px)*120))] md:min-h-min'
     : 'md:h-screen'}"
 >
   <main class="flex-grow flex flex-col md:min-h-0">

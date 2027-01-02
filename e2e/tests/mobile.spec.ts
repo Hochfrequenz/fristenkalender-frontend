@@ -2008,3 +2008,69 @@ for (const viewport of PHONES) {
     ).toBe(viewport.width);
   });
 }
+
+async function openWithText(page: Page, percent: number, url = CALENDAR) {
+  await page.addInitScript((size) => {
+    document.addEventListener("DOMContentLoaded", () => {
+      document.documentElement.style.fontSize = `${size}%`;
+    });
+  }, percent);
+  await openPage(page, url);
+}
+
+// From md the calendar is a fixed shell. Where header, title and footers would leave the table
+// less than 12rem, the shell grows and the page scrolls.
+for (const { width, height, text } of [
+  { width: 768, height: 400, text: 100 },
+  { width: 844, height: 390, text: 100 },
+  { width: 1024, height: 500, text: 100 },
+  { width: 768, height: 1024, text: 150 },
+]) {
+  test(`calendar page: the table keeps its height at ${width}x${height}, text ${text} %`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openWithText(page, text);
+    const frame = page.locator("table:has(thead)").locator("..");
+    expect(await frame.evaluate((e) => e.clientHeight)).toBeGreaterThanOrEqual(
+      (12 * 16 * text) / 100,
+    );
+
+    // A finger beside the table scrolls the page to its end.
+    await expect(async () => {
+      await swipe(page, height * 0.8, height * 0.2, width - 10);
+      expect(await leftToScroll(page)).toBeLessThan(1);
+    }).toPass({ timeout: 10000 });
+    await expect(page.getByRole("link", { name: "Impressum" })).toBeInViewport({
+      ratio: 1,
+    });
+  });
+}
+
+test("calendar page: no page scroll in a desktop window that has room for the table", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await openPage(page, CALENDAR);
+  expect(await leftToScroll(page)).toBe(0);
+});
+
+// With enlarged text the header reaches down to the closed Glossar in these heights.
+for (const viewport of [
+  { width: 768, height: 610 },
+  { width: 1280, height: 596 },
+  { width: 1280, height: 610 },
+  { width: 1280, height: 633 },
+]) {
+  test(`text at 200 %: the Glossar button is clear of the header at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openLargeText(page);
+    const { open, close } = glossary(page);
+    await expect(open).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => uncovered(open)).toBe(true);
+    await tapHere(page, open);
+    await expect(close).toBeInViewport({ ratio: 1 });
+  });
+}

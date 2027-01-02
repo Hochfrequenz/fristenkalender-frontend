@@ -122,7 +122,9 @@
       Keine Fristen für den ausgewählten Zeitraum gefunden.
     </span>
   {:else}
-    <div class="overflow-auto md:flex-1 md:min-h-0">
+    <!-- From md the box scrolls by itself. contain: its rows do not count for the height of the
+      page, only the 12rem do, which it keeps in a low window. -->
+    <div class="overflow-auto md:flex-1 md:min-h-[12rem] md:[contain:size]">
       <table class="w-full text-left">
         <thead
           class="text-sm bg-fristenkalender_secondary uppercase sticky top-0 z-10"
