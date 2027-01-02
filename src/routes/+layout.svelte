@@ -122,12 +122,19 @@
   In a low window the calendar's table still gets 12rem (min-h-min: the shell grows by what the
   rest needs, and the document scrolls). -->
 <div
-  class="flex flex-col min-h-screen md:overflow-hidden {page.route.id ===
-  '/fristenkalender'
-    ? 'md:h-[max(100vh,calc((1rem-16px)*120))] md:min-h-min'
+  class="flex flex-col min-h-screen md:overflow-hidden md:min-h-min {page.route
+    .id === '/fristenkalender'
+    ? 'md:h-[max(100vh,calc((1rem-16px)*120))]'
     : 'md:h-screen'}"
 >
-  <main class="flex-grow flex flex-col md:min-h-0">
+  <!-- The other pages scroll inside main. Where the footers would leave it less than 12rem (low
+    window, enlarged text), it keeps those, the shell grows and the document scrolls too.
+    contain: the content of main does not count for the height of the page. -->
+  <main
+    class="flex-grow flex flex-col {page.route.id === '/fristenkalender'
+      ? 'md:min-h-0'
+      : 'md:min-h-[12rem] md:[contain:size]'}"
+  >
     {#if isLoading}
       <div class="flex flex-grow items-center justify-center">
         <p>Loading...</p>

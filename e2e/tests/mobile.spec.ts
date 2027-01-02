@@ -2074,3 +2074,89 @@ for (const viewport of [
     await expect(close).toBeInViewport({ ratio: 1 });
   });
 }
+
+// The other pages scroll inside a box above the app pills and the legal footer. With enlarged text
+// those are higher than a low window: the box keeps 12rem and the document scrolls too.
+for (const viewport of [
+  { width: 768, height: 400 },
+  { width: 844, height: 390 },
+  { width: 1024, height: 500 },
+]) {
+  const { width, height } = viewport;
+  for (const { path, name, target } of [
+    {
+      path: "/",
+      name: "Jetzt öffnen",
+      target: (page: Page) =>
+        page.getByRole("button", { name: "Jetzt öffnen" }),
+    },
+    {
+      path: "/werktage/",
+      name: "the number field",
+      target: (page: Page) =>
+        page.getByRole("textbox", { name: "Anzahl Werktage" }),
+    },
+    {
+      path: "/mcp-info/",
+      name: "the heading",
+      target: (page: Page) =>
+        page.getByRole("heading", { name: "MCP-Integration" }),
+    },
+    {
+      path: "/version/",
+      name: "the build branch",
+      target: (page: Page) => page.getByText("build branch:"),
+    },
+  ]) {
+    test(`text at 200 %: ${path} reaches ${name} at ${width}x${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openWithText(page, 200, path);
+      const element = target(page);
+
+      // Swipes of a finger towards the element, at the left edge, where no control is, and in the
+      // upper part of the window: there they scroll the box the element lies in.
+      await expect(async () => {
+        const box = (await element.boundingBox())!;
+        const up = box.y + box.height / 2 > height / 2;
+        const seen = await element.evaluate(
+          (e) =>
+            new Promise<number>((resolve) =>
+              new IntersectionObserver(([entry]) =>
+                resolve(entry.intersectionRatio),
+              ).observe(e),
+            ),
+        );
+        if (seen < 1) {
+          await swipe(
+            page,
+            height * (up ? 0.6 : 0.1),
+            height * (up ? 0.1 : 0.6),
+            10,
+          );
+        }
+        await expect(element).toBeInViewport({ ratio: 1, timeout: 500 });
+      }).toPass({ timeout: 15000 });
+      expect(await uncovered(element)).toBe(true);
+
+      await expect(async () => {
+        await swipe(page, height * 0.8, height * 0.2, 10);
+        expect(await leftToScroll(page)).toBeLessThan(1);
+      }).toPass({ timeout: 15000 });
+      await expect(
+        page.getByRole("link", { name: "Impressum" }),
+      ).toBeInViewport({ ratio: 1 });
+    });
+  }
+}
+
+for (const path of ["/", "/werktage/", "/mcp-info/", "/version/"]) {
+  test(`no page scroll of ${path} in a desktop window at 100 % text`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await openPage(page, path);
+    expect(await leftToScroll(page)).toBe(0);
+  });
+}

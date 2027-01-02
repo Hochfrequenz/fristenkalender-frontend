@@ -174,7 +174,7 @@
     >
       <h1 class="text-2xl font-medium text-black/70">Werktage berechnen</h1>
 
-      <div class="grid grid-cols-2 gap-4 sm:flex">
+      <div class="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap">
         <label class="flex flex-col gap-1 text-black/70">
           Startdatum
           <input
